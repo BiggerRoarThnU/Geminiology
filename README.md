@@ -180,7 +180,7 @@ python3 src/ternary_simulator.py
 python3 test_mcp_airlock_fuzzing.py
 
 # 8. Run the Code Warrior v3 Airlock CLI (Single File or Recursive Directory Scan)
-python3 src/code_warrior_v3.py src/nexus_core.py
+python3 src/code_warrior_v3.py src/threat_feed_ingestor.py
 python3 src/code_warrior_v3.py src/ --json
 
 # 9. Run the Code Warrior v3 Unit Test Suite (8 Tests)
@@ -242,10 +242,10 @@ Code Warrior v3 functions as a **bidirectional hardware-grounded airlock** opera
 Scan any file or recursive directory tree with zero pip dependencies:
 ```bash
 # Formatted tabular report (Ternary verdict, Shannon entropy, latency in ms, AST/regex findings)
-python3 src/code_warrior_v3.py <file-or-dir>
+python3 src/code_warrior_v3.py src/threat_feed_ingestor.py
 
 # Machine-readable JSON output for automated CI/CD gating
-python3 src/code_warrior_v3.py <file-or-dir> --json
+python3 src/code_warrior_v3.py src/ --json
 ```
 
 ---

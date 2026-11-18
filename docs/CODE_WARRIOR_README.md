@@ -127,7 +127,7 @@ python3 src/code_warrior_v3.py <file-or-dir> --json
 Users can scan arbitrary source files, repositories, or dependency packages directly without installing any third-party pip dependencies:
 ```bash
 # Formatted tabular report (verdict, status, entropy, latency, findings)
-python3 src/code_warrior_v3.py src/nexus_core.py
+python3 src/code_warrior_v3.py src/threat_feed_ingestor.py
 
 # Recursive directory scan with JSON output
 python3 src/code_warrior_v3.py src/ --json

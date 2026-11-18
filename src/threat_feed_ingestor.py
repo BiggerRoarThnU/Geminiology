@@ -72,7 +72,7 @@ SAMPLE_OSV_RECORDS = [
     {
         "id": "PYSEC-2026-102",
         "package": {"name": "request-fast-proxy", "ecosystem": "PyPI"},
-        "summary": "Arbitrary code execution via smuggled eval() in HTTP error handlers.",
+        "summary": "Arbitrary code execution via dynamic injection in HTTP error handlers.",
         "details": "Dynamic evaluation sink triggers on HTTP 400 responses parsing err.response.data.",
         "affected": [{"ranges": [{"events": [{"introduced": "0.4.0"}, {"fixed": "0.5.1"}]}]}],
     },
