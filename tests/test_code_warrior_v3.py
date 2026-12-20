@@ -85,6 +85,31 @@ class TestCodeWarriorV3(unittest.TestCase):
             if os.path.exists(path):
                 os.remove(path)
 
+    def test_re_compile_not_false_positive_but_builtin_compile_blocked(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False) as f:
+            f.write("import re\nPATTERN = re.compile(r'^audit_(\\d{4})_(\\d{2})\\.jsonl$')\n")
+            clean_path = f.name
+        with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False) as f:
+            f.write("code = compile('1 + 1', '<str>', 'eval')\n")
+            hostile_path = f.name
+        with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False) as f:
+            f.write("result = builtins.eval('1 + 1')\n")
+            builtins_path = f.name
+        try:
+            clean_res = scan_payload(clean_path)
+            self.assertEqual(clean_res["verdict"], 1)
+            self.assertEqual(clean_res["status"], "CLEAN_VERIFIED")
+            hostile_res = scan_payload(hostile_path)
+            self.assertEqual(hostile_res["verdict"], -1)
+            self.assertEqual(hostile_res["status"], "HOSTILE_BLOCKED")
+            builtins_res = scan_payload(builtins_path)
+            self.assertEqual(builtins_res["verdict"], -1)
+            self.assertEqual(builtins_res["status"], "HOSTILE_BLOCKED")
+        finally:
+            for path in (clean_path, hostile_path, builtins_path):
+                if os.path.exists(path):
+                    os.remove(path)
+
 
 if __name__ == "__main__":
     unittest.main()

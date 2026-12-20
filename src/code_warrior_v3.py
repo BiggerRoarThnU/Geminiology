@@ -28,7 +28,7 @@ DEFAULT_DB_PATH = os.environ.get(
 )
 
 HOSTILE_PATTERNS = {
-    "DYNAMIC_EVAL": re.compile(r"\b(eval|exec|compile)\s*\(", re.IGNORECASE),
+    "DYNAMIC_EVAL": re.compile(r"(?<!\bre\.)\b(eval|exec|compile)\s*\(", re.IGNORECASE),
     "JS_NEW_FUNCTION": re.compile(r"\bnew\s+Function\s*\(", re.IGNORECASE),
     "CHILD_PROCESS": re.compile(r"\b(child_process|execSync|spawn|os\.system|subprocess\.Popen)\b"),
     "HTTP_400_TRAP": re.compile(r"(400|statusCode|response\.data|err\.response).*?(eval|Function)", re.DOTALL | re.IGNORECASE),
