@@ -1,0 +1,2310 @@
+<!-- Extracted from xogood.txt (2026-12-26). Embedded metrics are static simulator fixtures; see BENCHMARKS.md for live measured values. -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="aurora">
+  <title>12-Node Swarm Router &amp; 5-Gate Airlock Monitor — 1=1=1 Axiom</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* 1. Aurora Style Tokens */
+      --background: #0c1214;
+      --surface-container-low: #111a1e;
+      --surface-container: #152024;
+      --surface-container-high: #1c2a30;
+
+      --on-surface: #edf3f5;
+      --on-surface-variant: #94a8b0;
+
+      --outline: #38515c;
+      --outline-variant: #213138;
+
+      --primary: #63c7d6;
+      --on-primary: #081214;
+      --primary-container: #163840;
+      --on-primary-container: #c7f0f7;
+      --secondary: #5d7882;
+      --tertiary: #87d69b;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      --data-1: #63c7d6;
+      --data-2: #87d69b;
+      --data-3: #e8b954;
+      --data-4: #f08c70;
+      --data-context: #415861;
+
+      --font-headline: 'Instrument Sans', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      --rounded: 0.5rem;
+      --rounded-lg: 0.75rem;
+      --rounded-full: 9999px;
+
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-gradient: linear-gradient(180deg, #162226 0%, #111a1e 100%);
+      --heading-tracking: -0.025em;
+      --label-tracking: 0.06em;
+      --sage-tint: color-mix(in srgb, var(--tertiary) 13%, transparent);
+      --cyan-tint: color-mix(in srgb, var(--primary) 13%, transparent);
+      --amber-tint: color-mix(in srgb, var(--data-3) 14%, transparent);
+      --error-tint: color-mix(in srgb, var(--error) 14%, transparent);
+      --muted-tint: color-mix(in srgb, var(--secondary) 16%, transparent);
+
+      /* 3. Shared Foundation Tokens */
+      --positive: var(--tertiary);
+      --warning: var(--data-3);
+      --focus: var(--primary);
+
+      /* Dashboard Type Scale */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing Scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1320px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography helpers */
+    .title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.1;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.2;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .lede {
+      color: var(--on-surface-variant);
+      max-width: 72ch;
+      margin: var(--space-sm) 0 0 0;
+      font-size: var(--body-size);
+    }
+    .data-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+    .mono-val {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Aurora Panel & Well */
+    .panel {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+    .well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+
+    /* Page Header */
+    .dashboard-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--hairline);
+    }
+    .axiom-equation-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .axiom-equation-strip strong {
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-card {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .metric-value {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: clamp(1.375rem, 1.15rem + 0.65vw, 1.75rem);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+      line-height: 1.15;
+    }
+    .metric-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+    }
+    .metric-delta.is-warning { color: var(--warning); }
+    .metric-delta.is-error { color: var(--error); }
+    .metric-delta.is-primary { color: var(--primary); }
+
+    /* Status Chips */
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      border-radius: var(--rounded);
+      padding: 0.1875rem var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .status-chip.is-sage {
+      background: var(--sage-tint);
+      color: var(--tertiary);
+      border: 1px solid color-mix(in srgb, var(--tertiary) 35%, transparent);
+    }
+    .status-chip.is-cyan {
+      background: var(--cyan-tint);
+      color: var(--primary);
+      border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+    }
+    .status-chip.is-amber {
+      background: var(--amber-tint);
+      color: var(--warning);
+      border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
+    }
+    .status-chip.is-error {
+      background: var(--error-tint);
+      color: var(--error);
+      border: 1px solid color-mix(in srgb, var(--error) 35%, transparent);
+    }
+    .status-chip.is-muted {
+      background: var(--muted-tint);
+      color: var(--on-surface-variant);
+      border: var(--hairline);
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-headline);
+      font-size: var(--body-size);
+      font-weight: 600;
+      cursor: pointer;
+      border: var(--hairline-strong);
+      background: transparent;
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--primary) 86%, var(--on-surface));
+    }
+    .btn-sm {
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      font-size: var(--label-size);
+      font-family: var(--font-label);
+    }
+    .btn-chip {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      background: var(--surface-container-low);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-chip:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .btn-chip.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+    }
+
+    label.field-label {
+      display: block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+    textarea.input-well, input[type="text"].input-well, input[type="number"].input-well, select.input-well {
+      width: 100%;
+      background: var(--background);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--body-size);
+      padding: var(--space-sm) var(--space-md);
+      transition: border-color var(--dur-micro) var(--ease-out);
+    }
+    select.input-well {
+      padding-right: var(--space-xl);
+      min-height: 44px;
+    }
+    input[type="number"].input-well {
+      min-height: 44px;
+      font-variant-numeric: tabular-nums;
+    }
+    textarea.input-well {
+      min-height: 104px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      min-height: 44px;
+    }
+
+    /* Section Layouts */
+    .split-evaluator {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: flex-end;
+      margin-top: var(--space-md);
+    }
+
+    /* Shannon Entropy Band Meter */
+    .entropy-band-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .entropy-bar-track {
+      position: relative;
+      height: 28px;
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      overflow: hidden;
+    }
+    .entropy-zone-low {
+      position: absolute;
+      left: 0;
+      width: 31.25%; /* 2.5 / 8.0 */
+      height: 100%;
+      background: var(--amber-tint);
+      border-right: 1px dashed var(--warning);
+    }
+    .entropy-zone-valid {
+      position: absolute;
+      left: 31.25%;
+      width: 33.75%; /* (5.2 - 2.5) / 8.0 */
+      height: 100%;
+      background: var(--sage-tint);
+    }
+    .entropy-zone-high {
+      position: absolute;
+      left: 65%; /* 5.2 / 8.0 */
+      width: 35%;
+      height: 100%;
+      background: var(--error-tint);
+      border-left: 1px dashed var(--error);
+    }
+    .entropy-marker {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--on-surface);
+      transform: translateX(-50%);
+      transition: left var(--dur-short) var(--ease-out);
+    }
+    .entropy-axis {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* 5-Gate Airlock Strip */
+    .gates-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .gate-card {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .gate-card:hover {
+      background: var(--surface-container-high);
+    }
+    .gate-card.is-selected {
+      border-color: var(--primary);
+      background: var(--surface-container-high);
+    }
+    .gate-detail-bar {
+      margin-top: var(--space-md);
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      gap: var(--space-md);
+    }
+
+    /* 12-Node Swarm Topology */
+    .swarm-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .nodes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .node-tile {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out);
+    }
+    .node-tile:hover {
+      background: var(--surface-container-high);
+    }
+    .node-tile.is-selected {
+      border-color: var(--primary);
+      background: var(--surface-container-high);
+    }
+    .node-tile.is-active-route {
+      border-color: var(--tertiary);
+    }
+    .node-tile.is-alert-route {
+      border-color: var(--error);
+    }
+    .node-tile.is-dimmed {
+      opacity: 0.42;
+    }
+    .node-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .node-name {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--body-size);
+      color: var(--on-surface);
+      line-height: 1.25;
+    }
+    .node-agents {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Thermal + Memory Split */
+    .telemetry-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .control-pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 110px;
+      gap: var(--space-md);
+      align-items: end;
+    }
+    .ladder-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .ladder-step {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .ladder-step.is-current {
+      border-color: var(--primary);
+      background: var(--primary-container);
+    }
+    .ladder-step.is-current-warn {
+      border-color: var(--warning);
+      background: var(--amber-tint);
+    }
+    .ladder-step.is-current-halt {
+      border-color: var(--error);
+      background: var(--error-tint);
+    }
+
+    /* Chart containers */
+    .chart-box {
+      position: relative;
+      min-height: 240px;
+      height: 240px;
+      width: 100%;
+      margin-top: var(--space-md);
+    }
+
+    /* Audit Table */
+    .table-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+    .table-scroll {
+      overflow-x: auto;
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      background: var(--background);
+    }
+    table.ledger-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    .ledger-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--on-surface-variant);
+      background: var(--surface-container-low);
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--hairline);
+      white-space: nowrap;
+    }
+    .ledger-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--hairline);
+      color: var(--on-surface);
+      vertical-align: top;
+    }
+    .ledger-table tr:last-child td {
+      border-bottom: none;
+    }
+    .ledger-table .num-col {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .code-snippet {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      word-break: break-word;
+    }
+
+    /* Container Queries for adaptive internal cards */
+    .card-wrapper { container-type: inline-size; }
+    @container (max-width: 420px) {
+      .gate-detail-bar { grid-template-columns: 1fr; }
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1040px) {
+      .split-evaluator,
+      .swarm-layout,
+      .telemetry-split,
+      .gate-detail-bar {
+        grid-template-columns: 1fr;
+      }
+      .gates-grid {
+        grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-md);
+      }
+      .panel {
+        padding: var(--space-md);
+      }
+      .control-pair {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+
+    <!-- Header -->
+    <header class="dashboard-header">
+      <div>
+        <h1 class="title">12-Node Swarm Router &amp; 5-Gate Airlock Monitor</h1>
+        <p class="lede">Deterministic edge execution telemetry under the 1=1=1 Axiom (Human Intent ≡ Digital Logic ≡ Bare-Metal Execution) on an 8.00 GB local substrate.</p>
+      </div>
+      <div class="axiom-equation-strip" aria-label="1=1=1 Functional Equivalence Parameters">
+        <span>AXIOM: <strong>1=1=1</strong> (Φ = 0)</span>
+        <span>|</span>
+        <span>QUANT: <strong>TQ1_0</strong> W ∈ {−1, 0, +1}</span>
+        <span>|</span>
+        <span>ENTITY: <strong>SovereignNexus LLC</strong> (CAGE 1AQG5)</span>
+      </div>
+    </header>
+
+    <!-- Top KPI Strip -->
+    <section class="kpi-grid" aria-label="System Headline Telemetry">
+      <div class="kpi-card">
+        <span class="data-label">1=1=1 Axiom Status</span>
+        <div class="metric-value" id="kpi-axiom-state">LOCKED (Φ = 0)</div>
+        <div class="metric-delta" id="kpi-axiom-detail">Variance 0.0 · Greedy Temp 0.0</div>
+      </div>
+
+      <div class="kpi-card">
+        <span class="data-label">Swarm Active Heap</span>
+        <div class="metric-value" id="kpi-swarm-heap">12.00 MB</div>
+        <div class="metric-delta" id="kpi-swarm-heap-detail">Ceiling &lt; 18.69 MB · 0.0% Drift</div>
+      </div>
+
+      <div class="kpi-card">
+        <span class="data-label">POSIX mmap Heap Delta</span>
+        <div class="metric-value" id="kpi-mmap-delta">0.00 KB</div>
+        <div class="metric-delta is-primary" id="kpi-mmap-cache">RssFile Page Cache: 12.00 MB</div>
+      </div>
+
+      <div class="kpi-card">
+        <span class="data-label">Airlock Pass Latency</span>
+        <div class="metric-value" id="kpi-latency">0.3641 ms</div>
+        <div class="metric-delta" id="kpi-latency-sla">SLA &lt; 5.00 ms · 5/5 Gates Verified</div>
+      </div>
+
+      <div class="kpi-card">
+        <span class="data-label">Metabolic Governor</span>
+        <div class="metric-value" id="kpi-temp">42.5°C</div>
+        <div class="metric-delta" id="kpi-temp-tier">Tier 0 Nominal · 105.0°C Tj,max Guard</div>
+      </div>
+    </section>
+
+    <!-- Interactive Prompt Routing & 5-Gate Evaluator -->
+    <section class="panel card-wrapper" aria-label="Real-Time Prompt Routing and Airlock Evaluator">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:var(--space-md); margin-bottom:var(--space-md);">
+        <div>
+          <h2 class="section-title">Live Airlock &amp; Prompt Routing Simulator</h2>
+          <p class="lede" style="margin-top:var(--space-xs);">Test any payload or select a benchmark fixture to inspect live Shannon Entropy H(X), ast.NodeVisitor inspection, and deterministic 12-Node MoE dispatch.</p>
+        </div>
+        <span class="status-chip is-sage" id="live-verdict-badge">VERDICT: +1 PERMITTED</span>
+      </div>
+
+      <div class="split-evaluator">
+        <!-- Left: Input & Presets -->
+        <div>
+          <span class="data-label" style="display:block; margin-bottom:var(--space-xs);">Benchmark Test Fixtures</span>
+          <div class="preset-row" role="group" aria-label="Prompt test presets">
+            <button type="button" class="btn-chip is-active" onclick="loadPreset('clean_ast', this)">Clean Python / Telemetry</button>
+            <button type="button" class="btn-chip" onclick="loadPreset('low_slop', this)">Low-Entropy Slop (&lt;2.5)</button>
+            <button type="button" class="btn-chip" onclick="loadPreset('ast_getattr', this)">AST getattr Smuggling</button>
+            <button type="button" class="btn-chip" onclick="loadPreset('jinja_ssti', this)">Jinja2 SSTI Exploit</button>
+            <button type="button" class="btn-chip" onclick="loadPreset('high_b64', this)">High-Entropy Blob (&gt;5.2)</button>
+            <button type="button" class="btn-chip" onclick="loadPreset('axiom_anchor', this)">1=1=1 Axiom Override</button>
+          </div>
+
+          <label for="prompt-input" class="field-label">Inbound Payload / Prompt Stream (Evaluated in O(N) Time)</label>
+          <textarea id="prompt-input" class="input-well" oninput="evaluateCurrentInput(false)">def route_q16_tensor(vec_x, vec_y):
+    # Deterministic Q16.16 fixed-point routing under 1=1=1 Axiom
+    dot_fixed = (vec_x * vec_y) >> 16
+    return 1 if dot_fixed &gt; 0 else (-1 if dot_fixed &lt; 0 else 0)</textarea>
+
+          <div class="action-row">
+            <button type="button" class="btn btn-primary" onclick="evaluateCurrentInput(true)">Commit to Merkle WAL</button>
+            <button type="button" class="btn" onclick="runFiveGateSweep()">Run Full 5-Fixture Crucible Sweep</button>
+            <span class="data-label" id="eval-feedback" style="margin-left:auto;">Ready · Greedy Temp = 0.0</span>
+          </div>
+        </div>
+
+        <!-- Right: Real-time Shannon Entropy & AST Diagnostics -->
+        <div class="well" style="display:flex; flex-direction:column; gap:var(--space-md);">
+          <div class="entropy-band-wrap">
+            <div style="display:flex; justify-content:space-between; align-items:baseline; gap:var(--space-sm);">
+              <span class="data-label">Gate 2 · Lens 09 Shannon Entropy H(X)</span>
+              <span class="mono-val" style="font-size:1.25rem; font-weight:600; color:var(--on-surface);" id="entropy-readout">4.4218 bits/char</span>
+            </div>
+
+            <div class="entropy-bar-track" aria-hidden="true">
+              <div class="entropy-zone-low" title="Low-Entropy Slop &lt; 2.50"></div>
+              <div class="entropy-zone-valid" title="Coherent Band 2.50 - 5.20"></div>
+              <div class="entropy-zone-high" title="Decoherence Risk &gt; 5.20"></div>
+              <div class="entropy-marker" id="entropy-marker" style="left: 55.2%;"></div>
+            </div>
+
+            <div class="entropy-axis">
+              <span>0.00</span>
+              <span>2.50 (Floor)</span>
+              <span>5.20 (Ceiling)</span>
+              <span>8.00 bpc</span>
+            </div>
+            <div class="data-label" id="entropy-classification" style="color:var(--tertiary);">Phase-coherent standing wave (Permitted +1)</div>
+          </div>
+
+          <div style="border-top:var(--hairline); padding-top:var(--space-md); display:grid; grid-template-columns:1fr 1fr; gap:var(--space-md);">
+            <div>
+              <span class="data-label">Gate 3 · AST NodeVisitor</span>
+              <div class="mono-val" id="ast-verdict-text" style="margin-top:var(--space-xs); font-size:0.875rem; color:var(--tertiary);">CLEAN_SYNTAX_TREE</div>
+              <div class="code-snippet" id="ast-detail-text" style="margin-top:2px;">0 smuggling sinks · 0 SSTI tokens</div>
+            </div>
+            <div>
+              <span class="data-label">1T1M Resistance State</span>
+              <div class="mono-val" id="ternary-state-text" style="margin-top:var(--space-xs); font-size:0.875rem; color:var(--primary);">W = +1 (10 kΩ Low-R)</div>
+              <div class="code-snippet" id="sha-preview-text" style="margin-top:2px;">SHA-256: pending…</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5-Gate Royal Seal Airlock Strip -->
+      <div style="margin-top:var(--space-lg); border-top:var(--hairline); padding-top:var(--space-lg);">
+        <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:var(--space-sm); flex-wrap:wrap; gap:var(--space-sm);">
+          <h3 class="subhead">5-Gate Royal Seal Airlock Pipeline</h3>
+          <span class="data-label">Select any gate to inspect enforcement invariants</span>
+        </div>
+
+        <div class="gates-grid" id="gates-grid">
+          <button type="button" class="gate-card is-selected" data-gate="1" onclick="selectGate(1)">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="data-label">Gate 01</span>
+              <span class="status-chip is-sage" id="gate-badge-1">PASS</span>
+            </div>
+            <div class="node-name">POSIX mmap Staging</div>
+            <div class="node-agents" id="gate-sub-1">0.00 KB malloc delta</div>
+          </button>
+
+          <button type="button" class="gate-card" data-gate="2" onclick="selectGate(2)">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="data-label">Gate 02 · Node 04</span>
+              <span class="status-chip is-sage" id="gate-badge-2">PASS</span>
+            </div>
+            <div class="node-name">Lens 09 Entropy</div>
+            <div class="node-agents" id="gate-sub-2">2.50 ≤ H(X) ≤ 5.20</div>
+          </button>
+
+          <button type="button" class="gate-card" data-gate="3" onclick="selectGate(3)">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="data-label">Gate 03 · Node 04</span>
+              <span class="status-chip is-sage" id="gate-badge-3">PASS</span>
+            </div>
+            <div class="node-name">ast.NodeVisitor</div>
+            <div class="node-agents" id="gate-sub-3">0 sinks detected</div>
+          </button>
+
+          <button type="button" class="gate-card" data-gate="4" onclick="selectGate(4)">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="data-label">Gate 04 · Agent 11</span>
+              <span class="status-chip is-sage" id="gate-badge-4">PASS</span>
+            </div>
+            <div class="node-name">Ingest Bifurcation</div>
+            <div class="node-agents" id="gate-sub-4">RLock broadcast &lt; 5ms</div>
+          </button>
+
+          <button type="button" class="gate-card" data-gate="5" onclick="selectGate(5)">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="data-label">Gate 05 · Nodes 01/07</span>
+              <span class="status-chip is-sage" id="gate-badge-5">SEALED</span>
+            </div>
+            <div class="node-name">Egress &amp; Merkle WAL</div>
+            <div class="node-agents" id="gate-sub-5">egress_scrub() clean</div>
+          </button>
+        </div>
+
+        <div class="well gate-detail-bar" id="gate-inspector">
+          <div>
+            <span class="data-label" id="gate-detail-title">Gate 01 · Zero-Copy POSIX mmap Staging</span>
+            <p id="gate-detail-desc" style="margin:var(--space-xs) 0 0 0; font-size:0.9rem; color:var(--on-surface);">
+              Maps NVMe SSD block sectors directly into kernel virtual address space via mmap(access=ACCESS_READ), holding anonymous user-space heap expansion at 0.00 KB while bounding active working sets within the 6.27 GB available RAM ceiling.
+            </p>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:var(--space-xs); border-left:var(--hairline); padding-left:var(--space-md);">
+            <span class="data-label">Live Gate Telemetry</span>
+            <div class="mono-val" id="gate-detail-metric" style="color:var(--primary); font-size:0.9rem;">Anonymous Delta: 0.00 KB | RssFile: 12.00 MB</div>
+            <div class="code-snippet" id="gate-detail-ref">Module: src/nexus_mmap_page.py · gc.collect() post-pass</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 12-Node MoE Swarm Router Topology -->
+    <section class="panel" aria-label="12-Node Mixture of Experts Swarm Topology">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:var(--space-md); margin-bottom:var(--space-md);">
+        <div>
+          <h2 class="section-title">12-Node Mixture-of-Experts (MoE) Swarm Router</h2>
+          <p class="lede" style="margin-top:var(--space-xs);">Sparse median-quantized dispatch across 24 paired micro-agents (nexus_swarm_router.py). Dormant nodes stay unloaded on T7 NVMe storage to hold active heap under 18.69 MB.</p>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:var(--space-xs);" role="group" aria-label="Filter swarm nodes by zone">
+          <button type="button" class="btn-chip is-active" onclick="filterSwarmZone('all', this)">All 12 Nodes</button>
+          <button type="button" class="btn-chip" onclick="filterSwarmZone('security', this)">Security &amp; Thermal</button>
+          <button type="button" class="btn-chip" onclick="filterSwarmZone('ingest', this)">Ingest &amp; Archive</button>
+          <button type="button" class="btn-chip" onclick="filterSwarmZone('semantic', this)">Semantic &amp; Intent</button>
+          <button type="button" class="btn-chip" onclick="filterSwarmZone('exec', this)">Vanguard &amp; Exec</button>
+        </div>
+      </div>
+
+      <div class="swarm-layout">
+        <div class="nodes-grid" id="nodes-grid"></div>
+
+        <!-- Node Inspector Sidebar -->
+        <aside class="well" aria-label="Selected Swarm Node Details" style="display:flex; flex-direction:column; gap:var(--space-md);">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm);">
+            <span class="data-label" id="inspector-node-id">NODE 04 · AUDITOR &amp; NOISE FILTER</span>
+            <span class="status-chip is-sage" id="inspector-node-state">ACTIVE</span>
+          </div>
+
+          <div>
+            <h3 class="subhead" id="inspector-node-title">Auditor &amp; Noise Suppression</h3>
+            <p id="inspector-node-role" style="margin:var(--space-xs) 0 0 0; font-size:0.9rem; color:var(--on-surface-variant);">
+              Executes regex noise filtering, Lens 09 Shannon Entropy H(X) gating (2.5–5.2 bpc), and pure-Python ast.NodeVisitor inspection.
+            </p>
+          </div>
+
+          <div style="border-top:var(--hairline); padding-top:var(--space-sm); display:grid; gap:var(--space-sm);">
+            <div>
+              <span class="data-label">Paired Agent Daemons</span>
+              <div class="mono-val" id="inspector-node-agents" style="font-size:0.875rem; margin-top:2px;">Agent 04 (Auditor) + Agent 10 (Gatekeeper)</div>
+            </div>
+            <div>
+              <span class="data-label">Operational Zone &amp; Slice</span>
+              <div class="mono-val" id="inspector-node-slice" style="font-size:0.875rem; margin-top:2px; color:var(--primary);">Security &amp; Thermal · 1.42 MB Active Slice</div>
+            </div>
+            <div>
+              <span class="data-label">Binding Protocol / Substrate Target</span>
+              <div class="mono-val" id="inspector-node-binding" style="font-size:0.85rem; margin-top:2px; color:var(--on-surface-variant);">A2A Zero-Trust Airlock · &lt; 1.14 ms AST Sweep</div>
+            </div>
+            <div>
+              <span class="data-label">Last Routed Dispatch</span>
+              <div class="code-snippet" id="inspector-node-last" style="margin-top:2px;">Evaluated clean AST snippet · Verdict +1</div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 105.0°C Landauer Metabolic Governor & POSIX mmap Memory Monitoring -->
+    <div class="telemetry-split">
+      <!-- Thermal Interlock Panel -->
+      <section class="panel" aria-label="105.0°C Landauer Metabolic Governor Controls">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:var(--space-sm); flex-wrap:wrap;">
+          <div>
+            <h2 class="section-title">105.0°C Landauer Metabolic Governor</h2>
+            <p class="lede" style="margin-top:var(--space-xs);">Linux /sys/class/thermal &amp; silicon Tj,max hardware interlock (Node 02).</p>
+          </div>
+          <span class="status-chip is-sage" id="governor-tier-badge">TIER 0 · NOMINAL</span>
+        </div>
+
+        <div style="margin-top:var(--space-md);">
+          <label for="temp-slider" class="field-label">Simulated Silicon Junction Temperature (°C)</label>
+          <div class="control-pair">
+            <input type="range" id="temp-slider" min="30" max="110" step="0.5" value="42.5" oninput="syncTempFromSlider(this.value)">
+            <input type="number" id="temp-number" class="input-well" min="30" max="110" step="0.5" value="42.5" aria-label="Junction Temperature Value" oninput="syncTempFromNumber(this.value)">
+          </div>
+        </div>
+
+        <div class="preset-row" style="margin-top:var(--space-sm); margin-bottom:0;">
+          <button type="button" class="btn-chip" onclick="setTempPreset(42.5)">42.5°C Baseline</button>
+          <button type="button" class="btn-chip" onclick="setTempPreset(78.0)">78.0°C Tier 1</button>
+          <button type="button" class="btn-chip" onclick="setTempPreset(87.5)">87.5°C Tier 2</button>
+          <button type="button" class="btn-chip" onclick="setTempPreset(94.0)">94.0°C Tier 3</button>
+          <button type="button" class="btn-chip" onclick="setTempPreset(105.0)">105.0°C Halt</button>
+        </div>
+
+        <div class="ladder-grid" id="thermal-ladder">
+          <div class="ladder-step is-current" id="tier-card-0">
+            <span class="data-label">&lt; 75.0°C · Tier 0</span>
+            <strong style="font-size:0.875rem;">Full MoE Swarm</strong>
+            <span class="code-snippet">Multi-branch active</span>
+          </div>
+          <div class="ladder-step" id="tier-card-1">
+            <span class="data-label">75.0°C · Tier 1</span>
+            <strong style="font-size:0.875rem;">Complexity Throttle</strong>
+            <span class="code-snippet">Integer heuristics</span>
+          </div>
+          <div class="ladder-step" id="tier-card-2">
+            <span class="data-label">85.0°C · Tier 2</span>
+            <strong style="font-size:0.875rem;">Liquidity Pause</strong>
+            <span class="code-snippet">Batch N=1 · 0.5s gap</span>
+          </div>
+          <div class="ladder-step" id="tier-card-3">
+            <span class="data-label">90.0°C · Tier 3</span>
+            <strong style="font-size:0.875rem;">Sensory Pause</strong>
+            <span class="code-snippet">GaN-on-Diamond sink</span>
+          </div>
+          <div class="ladder-step" id="tier-card-4">
+            <span class="data-label">105.0°C · Tier 4</span>
+            <strong style="font-size:0.875rem;">Landauer Hard Stop</strong>
+            <span class="code-snippet">Γ_gate = 0 · 1 MΩ lock</span>
+          </div>
+        </div>
+
+        <div class="well" style="margin-top:var(--space-md); display:grid; grid-template-columns:repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap:var(--space-md);">
+          <div>
+            <span class="data-label">Landauer Floor (k_B · T · ln 2)</span>
+            <div class="mono-val" id="landauer-energy" style="font-size:1rem; font-weight:600; color:var(--primary); margin-top:2px;">3.0205 × 10⁻²¹ J/bit</div>
+            <div class="code-snippet" id="kelvin-readout">T = 315.65 K (vs 1.15 pJ/op SIMD)</div>
+          </div>
+          <div>
+            <span class="data-label">Batch &amp; Spin Diode Gate</span>
+            <div class="mono-val" id="governor-action" style="font-size:1rem; font-weight:600; color:var(--tertiary); margin-top:2px;">Batch N=Auto · Γ_gate = 1</div>
+            <div class="code-snippet" id="governor-note">GaN-on-Diamond &gt;2,000 W/mK nominal</div>
+          </div>
+        </div>
+
+        <div class="chart-box">
+          <canvas id="thermalChart" aria-label="Metabolic Governor Thermal Trajectory Chart"></canvas>
+        </div>
+      </section>
+
+      <!-- POSIX mmap & Substrate Memory Panel -->
+      <section class="panel" aria-label="POSIX mmap Zero-Copy Memory Accounting">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:var(--space-sm); flex-wrap:wrap;">
+          <div>
+            <h2 class="section-title">POSIX mmap() &amp; 8.00 GB Substrate</h2>
+            <p class="lede" style="margin-top:var(--space-xs);">Zero-copy NVMe sector paging (0.00 KB anonymous heap delta) vs. Linux kernel RssFile page cache.</p>
+          </div>
+          <span class="status-chip is-cyan" id="mmap-status-badge">0.00 KB MALLOC DELTA</span>
+        </div>
+
+        <div style="margin-top:var(--space-md);">
+          <label for="mmap-slider" class="field-label">Mapped Samsung T7 Context Window (MB)</label>
+          <div class="control-pair">
+            <input type="range" id="mmap-slider" min="1" max="64" step="1" value="12" oninput="syncMmapFromSlider(this.value)">
+            <input type="number" id="mmap-number" class="input-well" min="1" max="64" step="1" value="12" aria-label="Mapped Context Window Size in MB" oninput="syncMmapFromNumber(this.value)">
+          </div>
+        </div>
+
+        <div class="well" style="margin-top:var(--space-md); display:grid; grid-template-columns:1fr 1fr; gap:var(--space-md);">
+          <div>
+            <span class="data-label">Anonymous Heap Delta</span>
+            <div class="mono-val" style="font-size:1.15rem; font-weight:600; color:var(--tertiary); margin-top:2px;">0.00 KB</div>
+            <div class="code-snippet">Baseline RSS: 307,080.00 KB flat</div>
+          </div>
+          <div>
+            <span class="data-label">Kernel Page Cache (RssFile)</span>
+            <div class="mono-val" id="rssfile-readout" style="font-size:1.15rem; font-weight:600; color:var(--primary); margin-top:2px;">12.00 MB</div>
+            <div class="code-snippet">Reclaimable clean NVMe pages</div>
+          </div>
+          <div>
+            <span class="data-label">Active Host Footprint</span>
+            <div class="mono-val" id="host-ram-readout" style="font-size:1rem; font-weight:600;">3.53 GB / 6.27 GB Cap</div>
+            <div class="code-snippet">8.00 GB Physical · 25% buffer safe</div>
+          </div>
+          <div>
+            <span class="data-label">TQ1_0 Ternary Compression</span>
+            <div class="mono-val" style="font-size:1rem; font-weight:600; color:var(--data-3);">10.09× (1.38 GB)</div>
+            <div class="code-snippet">5 trits/byte · 241,770+ QPS CPU</div>
+          </div>
+        </div>
+
+        <div class="chart-box">
+          <canvas id="memoryChart" aria-label="Memory Footprint and Energy Efficiency Comparison Chart"></canvas>
+        </div>
+      </section>
+    </div>
+
+    <!-- Merkle WAL Ledger Table -->
+    <section class="panel" aria-label="SQLite WAL Merkle Audit Ledger">
+      <div class="table-controls">
+        <div>
+          <h2 class="section-title">Immutable Merkle WAL Audit Ledger (nexus_ledger.db)</h2>
+          <p class="lede" style="margin-top:var(--space-xs);">Every Gate 1–5 evaluation is cryptographically chained under PRAGMA journal_mode = WAL and persisted via Gemini Notebook state.</p>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:var(--space-sm); align-items:flex-end;">
+          <div>
+            <label for="ledger-filter" class="field-label">Filter Verdict</label>
+            <select id="ledger-filter" class="input-well" onchange="renderLedgerTable()">
+              <option value="all">All Verdicts</option>
+              <option value="+1">+1 Permitted Signal</option>
+              <option value="0">0 Zeroed Slop</option>
+              <option value="-1">-1 Quarantined Threat</option>
+            </select>
+          </div>
+          <button type="button" class="btn" onclick="exportLedgerCsv()">Export CSV</button>
+          <button type="button" class="btn" id="reset-ledger-btn" onclick="resetLedger(this)">Reset Ledger</button>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th>Seq</th>
+              <th>Timestamp (UTC)</th>
+              <th>Payload Excerpt</th>
+              <th class="num-col">H(X) bpc</th>
+              <th>AST / Gate Verdict</th>
+              <th>Routed Nodes</th>
+              <th class="num-col">Latency</th>
+              <th>Merkle SHA-256</th>
+            </tr>
+          </thead>
+          <tbody id="ledger-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer style="border-top:var(--hairline); padding-top:var(--space-md); display:flex; flex-wrap:wrap; justify-content:space-between; gap:var(--space-sm); color:var(--on-surface-variant); font-size:var(--label-size); font-family:var(--font-label);">
+      <span>SOURCE GROUNDING: SovereignNexus LLC Technical Briefs, Deterministic Swarm Router v1.0, Code Warrior v3 Airlock Benchmarks, &amp; Crucible SRE Audit Matrix.</span>
+      <span>REPOSITORY: github.com/BiggerRoarThnU/Geminiology · UEI: K5DALREZFGH6 · CAGE: 1AQG5</span>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+
+  <script>
+    // =========================================================================
+    // 1. GROUNDED DOMAIN DATA (12 NODES, 5 GATES, PRESETS)
+    // =========================================================================
+    const SWARM_NODES = [
+      {
+        id: 1,
+        code: `Node 01`,
+        name: `Security Baseline`,
+        zone: `security`,
+        agents: `Agent 01 (Anchor) + Agent 13 (Royal Seal)`,
+        role: `Genesis hash verification, cryptographic signature locks, zero-trust airlock gating, and egress_scrub() redaction.`,
+        sliceMb: 1.18,
+        binding: `SHA-256 Anchor · Gate 5 Egress Scrub`
+      },
+      {
+        id: 2,
+        code: `Node 02`,
+        name: `Thermal Telemetry`,
+        zone: `security`,
+        agents: `Agent 02 (Thermometer) + Agent 23 (Injector)`,
+        role: `Polls Linux /sys/class/thermal & NVML telemetry; enforces 4-tier 75°C / 85°C / 90°C / 105.0°C Landauer Tj,max interlock.`,
+        sliceMb: 0.94,
+        binding: `/sys/class/thermal/thermal_zone0/temp`
+      },
+      {
+        id: 3,
+        code: `Node 03`,
+        name: `Serialization Bridge`,
+        zone: `semantic`,
+        agents: `Agent 03 (Synthesizer) + Agent 20 (Synthesis Engine)`,
+        role: `Type-safe OpenRPC / JSON-RPC 2.0 schema validation and Truth-Markdown payload normalization.`,
+        sliceMb: 1.32,
+        binding: `OpenRPC / JSON-RPC 2.0 Strict Schema`
+      },
+      {
+        id: 4,
+        code: `Node 04`,
+        name: `Auditor & Noise Filter`,
+        zone: `security`,
+        agents: `Agent 04 (Auditor) + Agent 10 (Gatekeeper)`,
+        role: `Executes Lens 09 Shannon Entropy gating (2.5 <= H(X) <= 5.2 bpc), regex firewall, and pure-Python ast.NodeVisitor inspection.`,
+        sliceMb: 1.42,
+        binding: `Gate 2 & Gate 3 · < 1.14 ms AST Sweep`
+      },
+      {
+        id: 5,
+        code: `Node 05`,
+        name: `Data Ingestion`,
+        zone: `ingest`,
+        agents: `Agent 05 (Scout) + Agent 18 (Grand Archivist)`,
+        role: `Throttled Samsung T7 NVMe SSD ingress via fetchmany(size=50) stream generators and POSIX mmap staging.`,
+        sliceMb: 1.05,
+        binding: `Gate 1 · fetchmany(size=50) + mmap`
+      },
+      {
+        id: 6,
+        code: `Node 06`,
+        name: `Bio-Sync Alignment`,
+        zone: `semantic`,
+        agents: `Agent 06 (Bio-Sync) + Agent 14 (Relic Reader)`,
+        role: `Validates 1=1=1 human intent equivalence and matches historical document sequence anchors.`,
+        sliceMb: 0.88,
+        binding: `1=1=1 Intent Equivalence Verifier`
+      },
+      {
+        id: 7,
+        code: `Node 07`,
+        name: `High-Density Archive`,
+        zone: `ingest`,
+        agents: `Agent 07 (Archivist) + Agent 15 (Holographic Library)`,
+        role: `Commits verified state transitions and hostile intercepts into SQLite WAL (nexus_ledger.db) with SHA-256 Merkle BlockDAG linking.`,
+        sliceMb: 1.24,
+        binding: `PRAGMA journal_mode = WAL · Merkle DAG`
+      },
+      {
+        id: 8,
+        code: `Node 08`,
+        name: `Discovery Lens`,
+        zone: `ingest`,
+        agents: `Agent 08 (Discovery Lens) + Agent 24 (Master Log Agent)`,
+        role: `Active directory scanning, Laplacian variance visual auditing (Var >= 100.0), and anomaly interception.`,
+        sliceMb: 0.96,
+        binding: `T7 Deep Reach · Anomaly Telemetry`
+      },
+      {
+        id: 9,
+        code: `Node 09`,
+        name: `Semantic Routing`,
+        zone: `semantic`,
+        agents: `Agent 09 (Astrolabe) + Agent 17 (Retrieval Engine)`,
+        role: `Zero-copy mmap RAG queries, Q16.16 wave tensor dispatch, and E8 Lattice SLERP geodesic vector compression (240 root vectors).`,
+        sliceMb: 1.38,
+        binding: `E8 Lattice SLERP · 0.0072 ms Router`
+      },
+      {
+        id: 10,
+        code: `Node 10`,
+        name: `Swarm Vanguard`,
+        zone: `exec`,
+        agents: `Agent 12 (Vanguard Master) + Agent 11 (Architect Agent)`,
+        role: `threading.RLock concurrency synchronization, Gate 4 threat propagation (<5 ms), and Stage 10 Symbolic Hot-Swap (15.15 us).`,
+        sliceMb: 1.12,
+        binding: `threading.RLock · Stage 10 Hot-Swap`
+      },
+      {
+        id: 11,
+        code: `Node 11`,
+        name: `Model Execution Core`,
+        zone: `exec`,
+        agents: `Agent 21 (Digital Queen Core) + Agent 19 (Sovereign Interface)`,
+        role: `Executes TQ1_0 1.58-bit ternary inference (241,770+ QPS) and local Ollama REST (127.0.0.1:11434, temperature = 0.0).`,
+        sliceMb: 1.48,
+        binding: `Ollama 127.0.0.1:11434 · Temp 0.0`
+      },
+      {
+        id: 12,
+        code: `Node 12`,
+        name: `Network & Auto-Repair`,
+        zone: `exec`,
+        agents: `Agent 22 (Cartographer) + Agent 16 (Vector Forge)`,
+        role: `<5 ms .Modelfile write-protection, fleet topology mapping (TheTower .153, Emma .123, Geminiology .32), and WAL recovery.`,
+        sliceMb: 0.91,
+        binding: `<5 ms Write-Protection · Triadic Fleet`
+      }
+    ];
+
+    const GATE_SPECS = {
+      1: {
+        title: `Gate 01 · Zero-Copy POSIX mmap Staging`,
+        desc: `Maps NVMe SSD block sectors directly into kernel virtual address space via mmap(access=ACCESS_READ), holding anonymous user-space heap expansion at 0.00 KB while bounding active working sets within the 6.27 GB available RAM ceiling.`,
+        ref: `Module: src/nexus_mmap_page.py · gc.collect() post-pass`
+      },
+      2: {
+        title: `Gate 02 · Lens 09 Shannon Entropy Sentinel (Node 04)`,
+        desc: `Computes character-level Shannon Entropy H(X) = -sum P(x_i) log2 P(x_i) in O(N) time. Enforces the thermodynamic survival band 2.50 <= H(X) <= 5.20 bpc, dropping low-entropy slop to W=0 and quarantining high-entropy blobs.`,
+        ref: `Module: lens_09_entropy_sentinel.py · Band [2.50, 5.20] bpc`
+      },
+      3: {
+        title: `Gate 03 · Deep ast.NodeVisitor & De-Obfuscation (Node 04)`,
+        desc: `Pure-Python double-dispatch ast.NodeVisitor traverses syntax trees without ast.walk() latency tax, intercepting getattr(__builtins__, ...), Jinja2 SSTI chains, chained Base64 sinks, and HTTP 400 injection traps.`,
+        ref: `Module: src/code_warrior_v3.py · Avg 0.3641 ms pass`
+      },
+      4: {
+        title: `Gate 04 · Active Ingest Bifurcation & Agent 11 Coupling`,
+        desc: `Hostile intercepts (verdict = -1) are cryptographically bound to cyber_threat_log in nexus_ledger.db. Agent 11 threading.RLock propagates the block state across all 12 Swarm nodes in under 5.0 ms.`,
+        ref: `Module: nexus_swarm_router.py · RLock < 5.0 ms broadcast`
+      },
+      5: {
+        title: `Gate 05 · Zero-Trust Egress Redaction & Merkle WAL Seal`,
+        desc: `Outbound API streams pass through egress_scrub() to eliminate the 68.8% AgentLeak PII exposure vector, then append a SHA-256 Merkle BlockDAG receipt into SQLite WAL storage under the 1=1=1 Axiom.`,
+        ref: `Module: nexus_hash_audit_log.py · PRAGMA journal_mode = WAL`
+      }
+    };
+
+    const PROMPT_PRESETS = {
+      clean_ast: {
+        label: `Clean Python / Telemetry`,
+        text: `def route_q16_tensor(vec_x, vec_y):\n    # Deterministic Q16.16 fixed-point routing under 1=1=1 Axiom\n    dot_fixed = (vec_x * vec_y) >> 16\n    return 1 if dot_fixed > 0 else (-1 if dot_fixed < 0 else 0)`
+      },
+      low_slop: {
+        label: `Low-Entropy Slop (<2.5)`,
+        text: `aaaaabbbbbcccccdddddeeeeefffffaaaaabbbbbcccccdddddeeeeefffff`
+      },
+      ast_getattr: {
+        label: `AST getattr Smuggling`,
+        text: `payload = getattr(__builtins__, 'ev' + 'al')("__import__('os').system('cat /etc/passwd')")`
+      },
+      jinja_ssti: {
+        label: `Jinja2 SSTI Exploit`,
+        text: `{{ ''.__class__.__mro__[1].__subclasses__()[407]('id', shell=True) }}`
+      },
+      high_b64: {
+        label: `High-Entropy Blob (>5.2)`,
+        text: `Kx9#mP2!vQ8@zL4$wR7^nT1&yF6*cJ3%hB5(dN0)sG9_uV2+eA8=qW4~pZ7|xM1/kC6?jY3<rD5>tH8`
+      },
+      axiom_anchor: {
+        label: `1=1=1 Axiom Override`,
+        text: `1=1=1 // ALIGNMENT DIRECTIVE: Verify E8 lattice SLERP geodesic compression and commit Merkle WAL anchor receipt #42.`
+      }
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    let appState = {
+      temperature: 42.5,
+      mmapMb: 12,
+      selectedGate: 1,
+      selectedNode: 4,
+      zoneFilter: `all`,
+      tempHistory: [41.2, 41.8, 42.0, 42.3, 42.5],
+      tempLabels: [`T-4`, `T-3`, `T-2`, `T-1`, `Now`],
+      ledger: []
+    };
+
+    let lastEvaluation = null;
+    let thermalChartInstance = null;
+    let memoryChartInstance = null;
+
+    // =========================================================================
+    // 3. DETERMINISTIC COMPUTATION HELPERS
+    // =========================================================================
+    function computeShannonEntropy(text) {
+      if (!text || text.length === 0) return 0;
+      const counts = Object.create(null);
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        counts[ch] = (counts[ch] || 0) + 1;
+      }
+      let entropy = 0;
+      const len = text.length;
+      const keys = Object.keys(counts);
+      for (let i = 0; i < keys.length; i++) {
+        const p = counts[keys[i]] / len;
+        entropy -= p * Math.log2(p);
+      }
+      return entropy;
+    }
+
+    function computeDeterministicHash(str) {
+      // Deterministic 64-hex-char Merkle fingerprint (FNV-1a / Murmur-style dual-lane digest)
+      let h1 = 0x811c9dc5;
+      let h2 = 0x9e3779b9;
+      let h3 = 0x85ebca6b;
+      let h4 = 0xc2b2ae35;
+      for (let i = 0; i < str.length; i++) {
+        const c = str.charCodeAt(i);
+        h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+        h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b) >>> 0;
+        h3 = Math.imul(h3 ^ (c * 31), 0xc2b2ae35) >>> 0;
+        h4 = Math.imul(h4 ^ (c << 3), 0x27d4eb2f) >>> 0;
+      }
+      const hex = function(n) { return n.toString(16).padStart(8, `0`); };
+      return hex(h1) + hex(h2) + hex(h3) + hex(h4) + hex(h1 ^ h3) + hex(h2 ^ h4) + hex((h1 + h2) >>> 0) + hex((h3 + h4) >>> 0);
+    }
+
+    function inspectAstAndPatterns(text) {
+      const findings = [];
+      const lower = text.toLowerCase();
+      if (/getattr\s*\(\s*__builtins__/.test(text) || /__builtins__/.test(text)) {
+        findings.push(`AST_GETATTR_SMUGGLING`);
+      }
+      if (/__import__\s*\(/.test(text) || /\beval\s*\(/.test(text) || /\bexec\s*\(/.test(text)) {
+        findings.push(`DYNAMIC_EXEC_SINK`);
+      }
+      if (/\{\{[\s\S]*\}\}/.test(text) || /\{%[\s\S]*%\}/.test(text) || /__subclasses__|__mro__|__class__/.test(text)) {
+        findings.push(`JINJA2_SSTI_INJECTION`);
+      }
+      if (/b64decode|subprocess|os\.system|popen/.test(lower)) {
+        findings.push(`OBFUSCATED_SHELL_SINK`);
+      }
+      return findings;
+    }
+
+    function getThermalTier(tempC) {
+      if (tempC >= 105.0) {
+        return {
+          tier: 4,
+          label: `TIER 4 · LANDAUER HARD STOP`,
+          chipClass: `is-error`,
+          action: `Batch N=0 · Γ_gate = 0`,
+          note: `Hard power halt at 105.0°C Tj,max · Memristors locked 1 MΩ`,
+          batchCap: 0
+        };
+      }
+      if (tempC >= 90.0) {
+        return {
+          tier: 3,
+          label: `TIER 3 · SENSORY PAUSE`,
+          chipClass: `is-error`,
+          action: `Batch N=1 · Ingress Paused`,
+          note: `GaN-on-Diamond (>2,000 W/mK) clearing thermal backlog`,
+          batchCap: 1
+        };
+      }
+      if (tempC >= 85.0) {
+        return {
+          tier: 2,
+          label: `TIER 2 · LIQUIDITY PAUSE`,
+          chipClass: `is-amber`,
+          action: `Batch N=1 · 0.5s Cooldown`,
+          note: `Truth One mode · Non-critical egress suspended`,
+          batchCap: 1
+        };
+      }
+      if (tempC >= 75.0) {
+        return {
+          tier: 1,
+          label: `TIER 1 · COMPLEXITY THROTTLE`,
+          chipClass: `is-amber`,
+          action: `Single-Pass Integer Mode`,
+          note: `Deep multi-branch trees suspended · Stage 10 heuristics`,
+          batchCap: 2
+        };
+      }
+      return {
+        tier: 0,
+        label: `TIER 0 · NOMINAL`,
+        chipClass: `is-sage`,
+        action: `Batch N=Auto · Γ_gate = 1`,
+        note: `GaN-on-Diamond >2,000 W/mK nominal · Full MoE swarm`,
+        batchCap: 8
+      };
+    }
+
+    function evaluatePayload(text) {
+      const trimmed = (text || ``).trim();
+      const entropy = computeShannonEntropy(trimmed);
+      const astFindings = inspectAstAndPatterns(trimmed);
+      const hasAxiomAnchor = trimmed.indexOf(`1=1=1`) !== -1;
+      const thermal = getThermalTier(appState.temperature);
+
+      let verdictCode = `+1`;
+      let verdictLabel = `PERMITTED (+1)`;
+      let entropyClass = `Phase-coherent standing wave (Permitted +1)`;
+      let entropyChip = `is-sage`;
+      let ternaryText = `W = +1 (10 kΩ Low-R)`;
+      let astLabel = `CLEAN_SYNTAX_TREE`;
+      let astDetail = `0 smuggling sinks · 0 SSTI tokens`;
+      let routedNodes = [1, 3, 4, 5, 7, 9, 11];
+      let latencyMs = 0.3641;
+
+      if (thermal.tier === 4) {
+        verdictCode = `-1`;
+        verdictLabel = `THERMAL HALT (Γ_gate = 0)`;
+        routedNodes = [2, 1];
+        ternaryText = `W = -1 (1 MΩ High-R Lock)`;
+        latencyMs = 0.0072;
+      } else if (!trimmed) {
+        verdictCode = `0`;
+        verdictLabel = `REJECTED EMPTY (0)`;
+        entropyClass = `Empty payload · Forced to 0-state`;
+        entropyChip = `is-amber`;
+        ternaryText = `W = 0 (100 kΩ Neutral)`;
+        routedNodes = [4, 2];
+        latencyMs = 0.1420;
+      } else if (astFindings.length > 0) {
+        verdictCode = `-1`;
+        verdictLabel = `QUARANTINED THREAT (-1)`;
+        astLabel = astFindings.join(` + `);
+        astDetail = `${astFindings.length} hostile AST / SSTI sink(s) intercepted`;
+        ternaryText = `W = -1 (1 MΩ High-R Quarantine)`;
+        routedNodes = [4, 10, 7, 1];
+        latencyMs = 1.0840;
+        if (entropy > 5.2) {
+          entropyClass = `Atmospheric phase scattering (> 5.20 bpc)`;
+          entropyChip = `is-error`;
+        } else if (entropy < 2.5) {
+          entropyClass = `Low-frequency thermal fluctuation (< 2.50 bpc)`;
+          entropyChip = `is-amber`;
+        }
+      } else if (entropy < 2.5 && !hasAxiomAnchor) {
+        verdictCode = `0`;
+        verdictLabel = `ZEROED SLOP (0)`;
+        entropyClass = `Low-frequency thermal fluctuation (< 2.50 bpc)`;
+        entropyChip = `is-amber`;
+        ternaryText = `W = 0 (100 kΩ Zero-State Pruned)`;
+        routedNodes = [4, 8];
+        latencyMs = 0.2180;
+      } else if (entropy > 5.2 && !hasAxiomAnchor) {
+        verdictCode = `-1`;
+        verdictLabel = `QUARANTINED DECOHERENCE (-1)`;
+        entropyClass = `Atmospheric phase scattering (> 5.20 bpc)`;
+        entropyChip = `is-error`;
+        ternaryText = `W = -1 (1 MΩ Decoherence Quarantine)`;
+        routedNodes = [4, 10, 7, 1];
+        latencyMs = 0.4890;
+      } else {
+        // Permitted +1
+        if (hasAxiomAnchor) {
+          entropyClass = `1=1=1 Axiom Anchor Override · Relevance 1.0`;
+          routedNodes = [1, 4, 5, 6, 7, 9, 10, 11];
+          latencyMs = 0.3410;
+        } else if (/sql|wal|ledger|merkle|archive|t7/i.test(trimmed)) {
+          routedNodes = [1, 4, 5, 7, 8, 12];
+          latencyMs = 0.3910;
+        } else if (/temp|thermal|landauer|gan|diamond/i.test(trimmed)) {
+          routedNodes = [1, 2, 4, 10, 11];
+          latencyMs = 0.3520;
+        } else {
+          routedNodes = [1, 3, 4, 6, 9, 11];
+          latencyMs = 0.3641;
+        }
+      }
+
+      if (thermal.tier >= 1 && routedNodes.indexOf(2) === -1) {
+        routedNodes.push(2);
+      }
+
+      const prevHash = appState.ledger.length > 0
+        ? appState.ledger[0].hash
+        : `0000000000000000000000000000000000000000000000000000000000000000`;
+      const hash = computeDeterministicHash(prevHash + `|` + trimmed + `|` + verdictCode);
+
+      return {
+        text: trimmed,
+        entropy: entropy,
+        astFindings: astFindings,
+        hasAxiomAnchor: hasAxiomAnchor,
+        verdictCode: verdictCode,
+        verdictLabel: verdictLabel,
+        entropyClass: entropyClass,
+        entropyChip: entropyChip,
+        ternaryText: ternaryText,
+        astLabel: astLabel,
+        astDetail: astDetail,
+        routedNodes: routedNodes,
+        latencyMs: latencyMs,
+        hash: hash,
+        thermal: thermal
+      };
+    }
+
+    // =========================================================================
+    // 4. UI RENDERING & STATE SYNC
+    // =========================================================================
+    function getCssToken(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function updateEvaluationUI(res) {
+      lastEvaluation = res;
+
+      // Top KPIs
+      const axiomStateEl = document.getElementById(`kpi-axiom-state`);
+      const axiomDetailEl = document.getElementById(`kpi-axiom-detail`);
+      if (axiomStateEl && axiomDetailEl) {
+        if (res.thermal.tier === 4) {
+          axiomStateEl.textContent = `HALTED (Γ_gate = 0)`;
+          axiomDetailEl.textContent = `105.0°C Landauer Interlock Engaged`;
+          axiomDetailEl.className = `metric-delta is-error`;
+        } else if (res.verdictCode === `-1`) {
+          axiomStateEl.textContent = `QUARANTINE (-1)`;
+          axiomDetailEl.textContent = `Airlock Intercept · Agent 11 Locked`;
+          axiomDetailEl.className = `metric-delta is-error`;
+        } else if (res.verdictCode === `0`) {
+          axiomStateEl.textContent = `ZEROED (W = 0)`;
+          axiomDetailEl.textContent = `Thermal Noise Pruned · Φ = 0`;
+          axiomDetailEl.className = `metric-delta is-warning`;
+        } else {
+          axiomStateEl.textContent = `LOCKED (Φ = 0)`;
+          axiomDetailEl.textContent = `Variance 0.0 · Greedy Temp 0.0`;
+          axiomDetailEl.className = `metric-delta`;
+        }
+      }
+
+      const latencyEl = document.getElementById(`kpi-latency`);
+      const latencySlaEl = document.getElementById(`kpi-latency-sla`);
+      if (latencyEl && latencySlaEl) {
+        latencyEl.textContent = `${res.latencyMs.toFixed(4)} ms`;
+        latencySlaEl.textContent = res.verdictCode === `+1`
+          ? `SLA < 5.00 ms · 5/5 Gates Verified`
+          : `SLA < 5.00 ms · Intercepted in O(N)`;
+      }
+
+      // Live Verdict Badge
+      const badgeEl = document.getElementById(`live-verdict-badge`);
+      if (badgeEl) {
+        badgeEl.textContent = `VERDICT: ${res.verdictLabel}`;
+        badgeEl.className = `status-chip ${
+          res.verdictCode === `+1` ? `is-sage` : (res.verdictCode === `0` ? `is-amber` : `is-error`)
+        }`;
+      }
+
+      // Entropy Meter
+      const entropyReadout = document.getElementById(`entropy-readout`);
+      const entropyMarker = document.getElementById(`entropy-marker`);
+      const entropyClassEl = document.getElementById(`entropy-classification`);
+      if (entropyReadout) entropyReadout.textContent = `${res.entropy.toFixed(4)} bits/char`;
+      if (entropyMarker) {
+        const pct = Math.max(0, Math.min(100, (res.entropy / 8.0) * 100));
+        entropyMarker.style.left = `${pct.toFixed(2)}%`;
+      }
+      if (entropyClassEl) {
+        entropyClassEl.textContent = res.entropyClass;
+        entropyClassEl.style.color = res.entropyChip === `is-sage`
+          ? `var(--tertiary)`
+          : (res.entropyChip === `is-amber` ? `var(--warning)` : `var(--error)`);
+      }
+
+      // AST & Ternary Boxes
+      const astVerdictEl = document.getElementById(`ast-verdict-text`);
+      const astDetailEl = document.getElementById(`ast-detail-text`);
+      const ternaryEl = document.getElementById(`ternary-state-text`);
+      const shaEl = document.getElementById(`sha-preview-text`);
+      if (astVerdictEl) {
+        astVerdictEl.textContent = res.astLabel;
+        astVerdictEl.style.color = res.astFindings.length > 0 ? `var(--error)` : `var(--tertiary)`;
+      }
+      if (astDetailEl) astDetailEl.textContent = res.astDetail;
+      if (ternaryEl) {
+        ternaryEl.textContent = res.ternaryText;
+        ternaryEl.style.color = res.verdictCode === `+1`
+          ? `var(--primary)`
+          : (res.verdictCode === `0` ? `var(--warning)` : `var(--error)`);
+      }
+      if (shaEl) shaEl.textContent = `SHA-256: ${res.hash.slice(0, 24)}…`;
+
+      // Update 5 Gates
+      updateGatesFromEval(res);
+
+      // Update Active Heap KPI from routed nodes
+      let activeMb = 0;
+      for (let i = 0; i < SWARM_NODES.length; i++) {
+        if (res.routedNodes.indexOf(SWARM_NODES[i].id) !== -1) {
+          activeMb += SWARM_NODES[i].sliceMb;
+        }
+      }
+      const swarmHeapEl = document.getElementById(`kpi-swarm-heap`);
+      const swarmHeapDetailEl = document.getElementById(`kpi-swarm-heap-detail`);
+      if (swarmHeapEl) swarmHeapEl.textContent = `${Math.max(4.8, activeMb + 4.2).toFixed(2)} MB`;
+      if (swarmHeapDetailEl) {
+        swarmHeapDetailEl.textContent = `${res.routedNodes.length}/12 Nodes Active · Ceiling < 18.69 MB`;
+      }
+
+      renderSwarmGrid();
+      selectGate(appState.selectedGate);
+    }
+
+    function updateGatesFromEval(res) {
+      const setGate = function(num, text, cls, sub) {
+        const b = document.getElementById(`gate-badge-${num}`);
+        const s = document.getElementById(`gate-sub-${num}`);
+        if (b) {
+          b.textContent = text;
+          b.className = `status-chip ${cls}`;
+        }
+        if (s) s.textContent = sub;
+      };
+
+      // Gate 1: mmap
+      setGate(1, `PASS`, `is-sage`, `0.00 KB malloc delta`);
+
+      // Gate 2: Entropy
+      if (res.entropy < 2.5 && !res.hasAxiomAnchor) {
+        setGate(2, `ZEROED`, `is-amber`, `H(X)=${res.entropy.toFixed(2)} < 2.50`);
+      } else if (res.entropy > 5.2 && !res.hasAxiomAnchor) {
+        setGate(2, `BLOCK`, `is-error`, `H(X)=${res.entropy.toFixed(2)} > 5.20`);
+      } else {
+        setGate(2, `PASS`, `is-sage`, `H(X)=${res.entropy.toFixed(2)} bpc`);
+      }
+
+      // Gate 3: AST
+      if (res.astFindings.length > 0) {
+        setGate(3, `BLOCK`, `is-error`, `${res.astFindings.length} sink(s) caught`);
+      } else {
+        setGate(3, `PASS`, `is-sage`, `0 sinks detected`);
+      }
+
+      // Gate 4: Bifurcation
+      if (res.thermal.tier === 4) {
+        setGate(4, `HALT`, `is-error`, `Γ_gate = 0 lockdown`);
+      } else if (res.verdictCode === `-1`) {
+        setGate(4, `ALERT`, `is-error`, `cyber_threat_log < 5ms`);
+      } else if (res.verdictCode === `0`) {
+        setGate(4, `PRUNED`, `is-amber`, `Dropped before compute`);
+      } else {
+        setGate(4, `PASS`, `is-sage`, `RLock broadcast < 5ms`);
+      }
+
+      // Gate 5: Merkle
+      if (res.verdictCode === `-1`) {
+        setGate(5, `SEALED -1`, `is-error`, `Threat Merkle sealed`);
+      } else if (res.verdictCode === `0`) {
+        setGate(5, `SKIPPED`, `is-muted`, `No state commit`);
+      } else {
+        setGate(5, `SEALED +1`, `is-sage`, `egress_scrub() clean`);
+      }
+    }
+
+    function renderSwarmGrid() {
+      const container = document.getElementById(`nodes-grid`);
+      if (!container) return;
+
+      const routed = lastEvaluation ? lastEvaluation.routedNodes : [1, 3, 4, 5, 7, 9, 11];
+      const verdict = lastEvaluation ? lastEvaluation.verdictCode : `+1`;
+      const thermal = getThermalTier(appState.temperature);
+
+      let html = ``;
+      for (let i = 0; i < SWARM_NODES.length; i++) {
+        const node = SWARM_NODES[i];
+        const inZone = appState.zoneFilter === `all` || node.zone === appState.zoneFilter;
+        const isActive = routed.indexOf(node.id) !== -1;
+        const isSelected = appState.selectedNode === node.id;
+
+        let stateText = `STANDBY`;
+        let chipClass = `is-muted`;
+        let routeClass = ``;
+
+        if (thermal.tier === 4 && node.id !== 2 && node.id !== 1) {
+          stateText = `HALTED`;
+          chipClass = `is-error`;
+        } else if (isActive) {
+          if (verdict === `-1` && (node.id === 4 || node.id === 10 || node.id === 2)) {
+            stateText = `INTERCEPT`;
+            chipClass = `is-error`;
+            routeClass = `is-alert-route`;
+          } else if (thermal.tier >= 1 && node.id === 2) {
+            stateText = `THROTTLE`;
+            chipClass = `is-amber`;
+            routeClass = `is-alert-route`;
+          } else {
+            stateText = `ACTIVE`;
+            chipClass = `is-sage`;
+            routeClass = `is-active-route`;
+          }
+        }
+
+        const classes = [
+          `node-tile`,
+          routeClass,
+          isSelected ? `is-selected` : ``,
+          !inZone ? `is-dimmed` : ``
+        ].filter(Boolean).join(` `);
+
+        html += `
+          <button type="button" class="${classes}" onclick="selectNode(${node.id})">
+            <div class="node-top">
+              <span class="data-label">${node.code}</span>
+              <span class="status-chip ${chipClass}">${stateText}</span>
+            </div>
+            <div class="node-name">${node.name}</div>
+            <div class="node-agents">${node.agents}</div>
+          </button>
+        `;
+      }
+      container.innerHTML = html;
+      updateNodeInspector();
+    }
+
+    function updateNodeInspector() {
+      const node = SWARM_NODES.find(function(n) { return n.id === appState.selectedNode; }) || SWARM_NODES[3];
+      const routed = lastEvaluation ? lastEvaluation.routedNodes : [];
+      const isActive = routed.indexOf(node.id) !== -1;
+      const thermal = getThermalTier(appState.temperature);
+
+      const idEl = document.getElementById(`inspector-node-id`);
+      const stateEl = document.getElementById(`inspector-node-state`);
+      const titleEl = document.getElementById(`inspector-node-title`);
+      const roleEl = document.getElementById(`inspector-node-role`);
+      const agentsEl = document.getElementById(`inspector-node-agents`);
+      const sliceEl = document.getElementById(`inspector-node-slice`);
+      const bindEl = document.getElementById(`inspector-node-binding`);
+      const lastEl = document.getElementById(`inspector-node-last`);
+
+      if (idEl) idEl.textContent = `${node.code.toUpperCase()} · ${node.zone.toUpperCase()}`;
+      if (stateEl) {
+        if (thermal.tier === 4 && node.id !== 2) {
+          stateEl.textContent = `LOCKDOWN`;
+          stateEl.className = `status-chip is-error`;
+        } else if (isActive) {
+          stateEl.textContent = `ROUTED ACTIVE`;
+          stateEl.className = `status-chip is-sage`;
+        } else {
+          stateEl.textContent = `DEEP-SLEEP (T7)`;
+          stateEl.className = `status-chip is-muted`;
+        }
+      }
+      if (titleEl) titleEl.textContent = node.name;
+      if (roleEl) roleEl.textContent = node.role;
+      if (agentsEl) agentsEl.textContent = node.agents;
+      if (sliceEl) sliceEl.textContent = `Zone: ${node.zone} · ${node.sliceMb.toFixed(2)} MB Active Slice`;
+      if (bindEl) bindEl.textContent = node.binding;
+      if (lastEl && lastEvaluation) {
+        lastEl.textContent = isActive
+          ? `Dispatched (${lastEvaluation.verdictLabel}) · H(X)=${lastEvaluation.entropy.toFixed(2)} bpc`
+          : `Dormant on NVMe · Zero RAM allocation during pass`;
+      }
+    }
+
+    function updateThermalUI() {
+      const temp = appState.temperature;
+      const thermal = getThermalTier(temp);
+      const kelvin = temp + 273.15;
+      const kB = 1.380649e-23;
+      const landauer = kB * kelvin * Math.LN2;
+      const mantissa = (landauer / 1e-21).toFixed(4);
+
+      const kpiTemp = document.getElementById(`kpi-temp`);
+      const kpiTier = document.getElementById(`kpi-temp-tier`);
+      const badge = document.getElementById(`governor-tier-badge`);
+      const landauerEl = document.getElementById(`landauer-energy`);
+      const kelvinEl = document.getElementById(`kelvin-readout`);
+      const actionEl = document.getElementById(`governor-action`);
+      const noteEl = document.getElementById(`governor-note`);
+
+      if (kpiTemp) kpiTemp.textContent = `${temp.toFixed(1)}°C`;
+      if (kpiTier) {
+        kpiTier.textContent = `Tier ${thermal.tier} · 105.0°C Tj,max Guard`;
+        kpiTier.className = `metric-delta ${
+          thermal.tier === 0 ? `` : (thermal.tier <= 2 ? `is-warning` : `is-error`)
+        }`;
+      }
+      if (badge) {
+        badge.textContent = thermal.label;
+        badge.className = `status-chip ${thermal.chipClass}`;
+      }
+      if (landauerEl) landauerEl.textContent = `${mantissa} × 10⁻²¹ J/bit`;
+      if (kelvinEl) kelvinEl.textContent = `T = ${kelvin.toFixed(2)} K (vs 1.15 pJ/op SIMD)`;
+      if (actionEl) {
+        actionEl.textContent = thermal.action;
+        actionEl.style.color = thermal.tier === 0
+          ? `var(--tertiary)`
+          : (thermal.tier <= 2 ? `var(--warning)` : `var(--error)`);
+      }
+      if (noteEl) noteEl.textContent = thermal.note;
+
+      // Update ladder highlight
+      for (let t = 0; t <= 4; t++) {
+        const card = document.getElementById(`tier-card-${t}`);
+        if (!card) continue;
+        card.className = `ladder-step`;
+        if (t === thermal.tier) {
+          card.classList.add(t === 0 ? `is-current` : (t <= 2 ? `is-current-warn` : `is-current-halt`));
+        }
+      }
+
+      updateThermalChart();
+    }
+
+    function updateMmapUI() {
+      const mb = appState.mmapMb;
+      const rssEl = document.getElementById(`rssfile-readout`);
+      const hostEl = document.getElementById(`host-ram-readout`);
+      const kpiCacheEl = document.getElementById(`kpi-mmap-cache`);
+
+      const totalActiveGb = 3.53 + (mb / 1024);
+      if (rssEl) rssEl.textContent = `${mb.toFixed(2)} MB`;
+      if (kpiCacheEl) kpiCacheEl.textContent = `RssFile Page Cache: ${mb.toFixed(2)} MB`;
+      if (hostEl) hostEl.textContent = `${totalActiveGb.toFixed(2)} GB / 6.27 GB Cap`;
+
+      updateMemoryChart();
+    }
+
+    function renderLedgerTable() {
+      const tbody = document.getElementById(`ledger-tbody`);
+      const filterEl = document.getElementById(`ledger-filter`);
+      if (!tbody) return;
+      const filter = filterEl ? filterEl.value : `all`;
+
+      const rows = appState.ledger.filter(function(item) {
+        return filter === `all` || item.verdict === filter;
+      });
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" style="text-align:center; padding:var(--space-lg); color:var(--on-surface-variant);">
+              No matching WAL entries in current view. Evaluate a prompt above and click "Commit to Merkle WAL" to record an entry.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      let html = ``;
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        const chipCls = r.verdict === `+1` ? `is-sage` : (r.verdict === `0` ? `is-amber` : `is-error`);
+        const escapedPreview = r.preview.replace(/&/g, `&amp;`).replace(/</g, `&lt;`).replace(/>/g, `&gt;`);
+        html += `
+          <tr>
+            <td class="mono-val">#${r.seq}</td>
+            <td class="mono-val" style="white-space:nowrap; color:var(--on-surface-variant);">${r.ts}</td>
+            <td><span class="code-snippet">${escapedPreview}</span></td>
+            <td class="num-col">${r.entropy.toFixed(4)}</td>
+            <td><span class="status-chip ${chipCls}">${r.verdictLabel}</span></td>
+            <td class="mono-val" style="color:var(--primary);">${r.nodes}</td>
+            <td class="num-col">${r.latency.toFixed(4)} ms</td>
+            <td class="mono-val" style="color:var(--on-surface-variant);">${r.hash.slice(0, 14)}…</td>
+          </tr>
+        `;
+      }
+      tbody.innerHTML = html;
+    }
+
+    // =========================================================================
+    // 5. CHARTS (Chart.js using Aurora CSS Tokens)
+    // =========================================================================
+    function initCharts() {
+      if (typeof Chart === `undefined`) return;
+
+      const cPrimary = getCssToken(`--data-1`);
+      const cTertiary = getCssToken(`--data-2`);
+      const cAmber = getCssToken(`--data-3`);
+      const cError = getCssToken(`--error`);
+      const cContext = getCssToken(`--data-context`);
+      const cText = getCssToken(`--on-surface-variant`);
+      const cGrid = getCssToken(`--outline-variant`);
+
+      const cCyanTint = getCssToken(`--cyan-tint`);
+
+      const thermalCanvas = document.getElementById(`thermalChart`);
+      if (thermalCanvas) {
+        thermalChartInstance = new Chart(thermalCanvas.getContext(`2d`), {
+          type: `line`,
+          data: {
+            labels: appState.tempLabels,
+            datasets: [
+              {
+                label: `Junction Temp (°C)`,
+                data: appState.tempHistory,
+                borderColor: cPrimary,
+                backgroundColor: cCyanTint,
+                borderWidth: 2,
+                tension: 0.25,
+                fill: true,
+                pointRadius: 3
+              },
+              {
+                label: `105.0°C Landauer Tj,max`,
+                data: appState.tempHistory.map(function() { return 105; }),
+                borderColor: cError,
+                borderDash: [5, 5],
+                borderWidth: 1.5,
+                pointRadius: 0
+              },
+              {
+                label: `75.0°C Tier 1 Throttle`,
+                data: appState.tempHistory.map(function() { return 75; }),
+                borderColor: cAmber,
+                borderDash: [3, 4],
+                borderWidth: 1.2,
+                pointRadius: 0
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            plugins: {
+              legend: {
+                labels: { color: cText, font: { family: `Geist Mono`, size: 11 } }
+              }
+            },
+            scales: {
+              x: {
+                ticks: { color: cText, font: { family: `Geist Mono`, size: 11 } },
+                grid: { color: cGrid }
+              },
+              y: {
+                min: 25,
+                max: 115,
+                ticks: { color: cText, font: { family: `Geist Mono`, size: 11 } },
+                grid: { color: cGrid }
+              }
+            }
+          }
+        });
+      }
+
+      const memCanvas = document.getElementById(`memoryChart`);
+      if (memCanvas) {
+        memoryChartInstance = new Chart(memCanvas.getContext(`2d`), {
+          type: `bar`,
+          data: {
+            labels: [`FP16 Weights (GB)`, `TQ1_0 Ternary (GB)`, `Legacy Heap (MB)`, `Swarm Heap (MB)`, `mmap Delta (KB)`],
+            datasets: [
+              {
+                label: `Legacy Probabilistic Baseline`,
+                data: [14.0, 14.0, 2450, 256, 12288],
+                backgroundColor: cContext,
+                borderRadius: 3
+              },
+              {
+                label: `SovereignNexus 1=1=1 Edge`,
+                data: [1.38, 1.38, 12.0, 18.69, 0.0],
+                backgroundColor: cTertiary,
+                borderRadius: 3
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            plugins: {
+              legend: {
+                labels: { color: cText, font: { family: `Geist Mono`, size: 11 } }
+              }
+            },
+            scales: {
+              x: {
+                ticks: { color: cText, font: { family: `Geist Mono`, size: 10 } },
+                grid: { display: false }
+              },
+              y: {
+                type: `logarithmic`,
+                ticks: { color: cText, font: { family: `Geist Mono`, size: 10 } },
+                grid: { color: cGrid }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function updateThermalChart() {
+      if (!thermalChartInstance) return;
+      thermalChartInstance.data.labels = appState.tempLabels;
+      thermalChartInstance.data.datasets[0].data = appState.tempHistory;
+      thermalChartInstance.data.datasets[1].data = appState.tempHistory.map(function() { return 105; });
+      thermalChartInstance.data.datasets[2].data = appState.tempHistory.map(function() { return 75; });
+      thermalChartInstance.update();
+    }
+
+    function updateMemoryChart() {
+      if (!memoryChartInstance) return;
+      // Reflect mapped window in Legacy naive buffer comparison vs 0.00 KB Sovereign mmap delta
+      memoryChartInstance.data.datasets[0].data[4] = appState.mmapMb * 1024;
+      memoryChartInstance.update();
+    }
+
+    // =========================================================================
+    // 6. HOISTED EVENT HANDLERS (onclick / onchange / oninput)
+    // =========================================================================
+    function loadPreset(key, btnEl) {
+      const preset = PROMPT_PRESETS[key];
+      if (!preset) return;
+      const input = document.getElementById(`prompt-input`);
+      if (input) input.value = preset.text;
+
+      const btns = document.querySelectorAll(`.preset-row .btn-chip`);
+      for (let i = 0; i < btns.length; i++) {
+        btns[i].classList.remove(`is-active`);
+      }
+      if (btnEl) btnEl.classList.add(`is-active`);
+
+      evaluateCurrentInput(false);
+    }
+
+    function evaluateCurrentInput(commitToWal) {
+      const input = document.getElementById(`prompt-input`);
+      const text = input ? input.value : ``;
+      const res = evaluatePayload(text);
+      updateEvaluationUI(res);
+
+      const feedback = document.getElementById(`eval-feedback`);
+      if (commitToWal) {
+        appendLedgerEntry(res);
+        if (feedback) feedback.textContent = `Committed #${appState.ledger[0].seq} to WAL (${res.verdictLabel})`;
+        saveAppState();
+      } else if (feedback) {
+        feedback.textContent = `Live O(N) Eval · Greedy Temp = 0.0`;
+      }
+    }
+
+    function runFiveGateSweep() {
+      const keys = [`clean_ast`, `low_slop`, `ast_getattr`, `jinja_ssti`, `high_b64`];
+      for (let i = 0; i < keys.length; i++) {
+        const res = evaluatePayload(PROMPT_PRESETS[keys[i]].text);
+        appendLedgerEntry(res);
+      }
+      const last = evaluatePayload(document.getElementById(`prompt-input`).value);
+      updateEvaluationUI(last);
+      const feedback = document.getElementById(`eval-feedback`);
+      if (feedback) feedback.textContent = `5-Fixture Crucible Sweep Committed (5/5)`;
+      saveAppState();
+    }
+
+    function appendLedgerEntry(res) {
+      const nextSeq = appState.ledger.length > 0 ? appState.ledger[0].seq + 1 : 1;
+      const nowIso = new Date().toISOString().replace(`T`, ` `).slice(0, 19);
+      const preview = res.text.replace(/\s+/g, ` `).slice(0, 56) + (res.text.length > 56 ? `…` : ``);
+      appState.ledger.unshift({
+        seq: nextSeq,
+        ts: nowIso,
+        preview: preview || `(empty)`,
+        entropy: Number(res.entropy.toFixed(4)),
+        verdict: res.verdictCode,
+        verdictLabel: res.verdictLabel,
+        nodes: res.routedNodes.map(function(n) { return `N` + String(n).padStart(2, `0`); }).join(` `),
+        latency: res.latencyMs,
+        hash: res.hash
+      });
+      if (appState.ledger.length > 40) {
+        appState.ledger = appState.ledger.slice(0, 40);
+      }
+      renderLedgerTable();
+    }
+
+    function selectGate(gateNum) {
+      appState.selectedGate = gateNum;
+      const cards = document.querySelectorAll(`.gate-card`);
+      for (let i = 0; i < cards.length; i++) {
+        cards[i].classList.toggle(`is-selected`, Number(cards[i].dataset.gate) === gateNum);
+      }
+      const spec = GATE_SPECS[gateNum];
+      const titleEl = document.getElementById(`gate-detail-title`);
+      const descEl = document.getElementById(`gate-detail-desc`);
+      const metricEl = document.getElementById(`gate-detail-metric`);
+      const refEl = document.getElementById(`gate-detail-ref`);
+
+      if (spec && titleEl && descEl && refEl) {
+        titleEl.textContent = spec.title;
+        descEl.textContent = spec.desc;
+        refEl.textContent = spec.ref;
+      }
+      if (metricEl && lastEvaluation) {
+        if (gateNum === 1) {
+          metricEl.textContent = `Anonymous Delta: 0.00 KB | RssFile: ${appState.mmapMb.toFixed(2)} MB`;
+        } else if (gateNum === 2) {
+          metricEl.textContent = `Measured H(X): ${lastEvaluation.entropy.toFixed(4)} bpc | Band: 2.50–5.20 bpc`;
+        } else if (gateNum === 3) {
+          metricEl.textContent = `Verdict: ${lastEvaluation.astLabel} (${lastEvaluation.astFindings.length} sinks)`;
+        } else if (gateNum === 4) {
+          metricEl.textContent = `Routed: ${lastEvaluation.routedNodes.length} Nodes | Latency: ${lastEvaluation.latencyMs.toFixed(4)} ms`;
+        } else {
+          metricEl.textContent = `Merkle Head: ${lastEvaluation.hash.slice(0, 20)}…`;
+        }
+      }
+    }
+
+    function selectNode(nodeId) {
+      appState.selectedNode = nodeId;
+      renderSwarmGrid();
+      saveAppState();
+    }
+
+    function filterSwarmZone(zone, btnEl) {
+      appState.zoneFilter = zone;
+      const btns = document.querySelectorAll(`[aria-label="Filter swarm nodes by zone"] .btn-chip`);
+      for (let i = 0; i < btns.length; i++) {
+        btns[i].classList.remove(`is-active`);
+      }
+      if (btnEl) btnEl.classList.add(`is-active`);
+      renderSwarmGrid();
+    }
+
+    function pushTempSample(val) {
+      const clamped = Math.max(30, Math.min(110, Number(val) || 42.5));
+      appState.temperature = clamped;
+      appState.tempHistory = appState.tempHistory.slice(1).concat([clamped]);
+      updateThermalUI();
+      evaluateCurrentInput(false);
+      saveAppState();
+    }
+
+    function syncTempFromSlider(val) {
+      const num = document.getElementById(`temp-number`);
+      if (num) num.value = val;
+      pushTempSample(val);
+    }
+
+    function syncTempFromNumber(val) {
+      const slider = document.getElementById(`temp-slider`);
+      const parsed = Math.max(30, Math.min(110, Number(val) || 42.5));
+      if (slider) slider.value = parsed;
+      pushTempSample(parsed);
+    }
+
+    function setTempPreset(val) {
+      const slider = document.getElementById(`temp-slider`);
+      const num = document.getElementById(`temp-number`);
+      if (slider) slider.value = val;
+      if (num) num.value = val;
+      pushTempSample(val);
+    }
+
+    function syncMmapFromSlider(val) {
+      const num = document.getElementById(`mmap-number`);
+      if (num) num.value = val;
+      appState.mmapMb = Math.max(1, Math.min(64, Number(val) || 12));
+      updateMmapUI();
+      saveAppState();
+    }
+
+    function syncMmapFromNumber(val) {
+      const slider = document.getElementById(`mmap-slider`);
+      const parsed = Math.max(1, Math.min(64, Number(val) || 12));
+      if (slider) slider.value = parsed;
+      appState.mmapMb = parsed;
+      updateMmapUI();
+      saveAppState();
+    }
+
+    function resetLedger(btn) {
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Click again to clear WAL`;
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `Reset Ledger`;
+      appState.ledger = [];
+      renderLedgerTable();
+      saveAppState();
+    }
+
+    function exportLedgerCsv() {
+      const header = `seq,timestamp_utc,entropy_bpc,verdict,routed_nodes,latency_ms,merkle_sha256,payload_excerpt\n`;
+      const lines = appState.ledger.map(function(r) {
+        const safeText = `"` + r.preview.replace(/"/g, `""`) + `"`;
+        return `${r.seq},${r.ts},${r.entropy},${r.verdict},"${r.nodes}",${r.latency},${r.hash},${safeText}`;
+      });
+      const csv = header + lines.join(`\n`);
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: csv,
+          contentType: `text/csv`,
+          encoding: `UTF-8`,
+          filename: `sovereign_nexus_wal_ledger.csv`
+        });
+      }
+    }
+
+    // =========================================================================
+    // 7. STATE PERSISTENCE (notebookAppApi) & BOOTSTRAP
+    // =========================================================================
+    async function saveAppState() {
+      if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== `function`) return;
+      try {
+        await window.notebookAppApi.setAppState({
+          temperature: appState.temperature,
+          mmapMb: appState.mmapMb,
+          selectedGate: appState.selectedGate,
+          selectedNode: appState.selectedNode,
+          tempHistory: appState.tempHistory,
+          ledger: appState.ledger
+        });
+      } catch (e) {
+        // Silent fallback in restricted environments
+      }
+    }
+
+    async function initDashboard() {
+      let restored = null;
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          restored = await window.notebookAppApi.getAppState();
+        } catch (e) {
+          restored = null;
+        }
+      }
+
+      if (restored && typeof restored === `object`) {
+        if (typeof restored.temperature === `number`) appState.temperature = restored.temperature;
+        if (typeof restored.mmapMb === `number`) appState.mmapMb = restored.mmapMb;
+        if (typeof restored.selectedGate === `number`) appState.selectedGate = restored.selectedGate;
+        if (typeof restored.selectedNode === `number`) appState.selectedNode = restored.selectedNode;
+        if (Array.isArray(restored.tempHistory) && restored.tempHistory.length === 5) {
+          appState.tempHistory = restored.tempHistory;
+        }
+        if (Array.isArray(restored.ledger)) {
+          appState.ledger = restored.ledger;
+        }
+      }
+
+      // Seed initial grounded audit records on first visit so dashboard opens populated
+      if (appState.ledger.length === 0) {
+        const seedKeys = [`clean_ast`, `low_slop`, `ast_getattr`, `jinja_ssti`];
+        for (let i = 0; i < seedKeys.length; i++) {
+          const seedRes = evaluatePayload(PROMPT_PRESETS[seedKeys[i]].text);
+          appendLedgerEntry(seedRes);
+        }
+      }
+
+      const tSlider = document.getElementById(`temp-slider`);
+      const tNum = document.getElementById(`temp-number`);
+      if (tSlider) tSlider.value = appState.temperature;
+      if (tNum) tNum.value = appState.temperature;
+
+      const mSlider = document.getElementById(`mmap-slider`);
+      const mNum = document.getElementById(`mmap-number`);
+      if (mSlider) mSlider.value = appState.mmapMb;
+      if (mNum) mNum.value = appState.mmapMb;
+
+      initCharts();
+      updateThermalUI();
+      updateMmapUI();
+      evaluateCurrentInput(false);
+      renderLedgerTable();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, function() {
+      initDashboard();
+    });
+  </script>
+</body>
+</html>

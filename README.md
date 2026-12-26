@@ -8,7 +8,9 @@
 [![Airlock Latency](https://img.shields.io/badge/Code%20Warrior%20v3-1.17%20ms%20avg-brightgreen.svg)](BENCHMARKS.md)
 [![Heap Delta](https://img.shields.io/badge/mmap%20Anon%20Heap%20Delta-0.00%20KB-blueviolet.svg)](BENCHMARKS.md)
 [![Federal Registry](https://img.shields.io/badge/SAM.gov%20UEI-K5DALREZFGH6-informational.svg)](#-principal-architect--corporate-credentials)
+[![Live Dashboard](https://img.shields.io/badge/Live%20Dashboard-GitHub%20Pages-63c7d6.svg)](https://biggerroarthnu.github.io/Geminiology/)
 
+> **Interactive Dashboard:** [12-Node Swarm Router & 5-Gate Airlock Monitor](https://biggerroarthnu.github.io/Geminiology/) *(hosted from `docs/index.html`; simulator fixtures are clearly separated from measured host metrics in [BENCHMARKS.md](BENCHMARKS.md))*  
 > **Axiom:** `1 = 1 = 1` (*Human Intent ≡ Digital Logic ≡ Bare-Metal Hardware Execution | Dimensional Friction Φ = 0*)  
 > **Substrate Target:** Commodity Edge Hardware (8 GB RAM Hard-Boundary | 15 W Thermal Design Power)  
 > **Architecture Core:** 1.58-Bit Ternary Quantization (`W ∈ {-1, 0, +1}`), Zero-Copy POSIX `mmap()` Virtual Paging, 105.0°C Landauer Thermal Governance, Rotating Hash-Chained JSONL Audit Logs (`HMAC-SHA256` + `FileWitnessAnchor`), and Concurrent SQLite WAL State Ledgers.
