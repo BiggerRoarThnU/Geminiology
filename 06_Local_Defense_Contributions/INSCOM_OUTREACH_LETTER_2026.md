@@ -2,7 +2,7 @@
 **Entity:** SovereignNexus LLC  
 **Principal Investigator / Architect:** David John Niedzwiecki Jr.  
 **CAGE:** 1AQG5 | **UEI:** K5DALREZFGH6  
-**Phone:** (252) 259-0884  
+**Phone:** [REDACTED_PHONE]  
 **Target Directorate:** U.S. Army Intelligence and Security Command (INSCOM) / Technology Scouting & Innovation Directorate  
 **Repository Showroom:** https://gitlab.com/sovereignnexusllc-group/geminiology1  
 **Professional Profile:** https://www.linkedin.com/in/geminiologyone  
@@ -27,6 +27,6 @@ Respectfully,
 **David John Niedzwiecki Jr.**  
 Principal Investigator | SovereignNexus LLC  
 CAGE: 1AQG5 | UEI: K5DALREZFGH6  
-Phone: (252) 259-0884  
+Phone: [REDACTED_PHONE]  
 GitLab: https://gitlab.com/sovereignnexusllc-group/geminiology1  
 LinkedIn: https://www.linkedin.com/in/geminiologyone  
