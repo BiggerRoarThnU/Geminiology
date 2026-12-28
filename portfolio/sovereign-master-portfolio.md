@@ -1,7 +1,7 @@
 # DAVID JOHN NIEDZWIECKI JR.
 **Principal AI Systems Architect, Backend Developer, & Industrial Systems Engineer**  
 Vanceboro / New Bern, North Carolina | ofthefirstlight@gmail.com  
-GitLab: [gitlab.com/BiggerRoarThnU/Geminiology](https://gitlab.com/BiggerRoarThnU/Geminiology)  
+GitHub: [github.com/BiggerRoarThnU/Geminiology](https://github.com/BiggerRoarThnU/Geminiology)  
 Academic Profile: [Open Science Framework (OSF) Portfolio](https://osf.io/s7f2d/)  
 Enterprise Registry: **SovereignNexus LLC** | UEI: `K5DALREZFGH6` | CAGE Code: `1AQG5`  
 

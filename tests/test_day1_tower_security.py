@@ -84,9 +84,16 @@ class TestDay1TowerSecurity(unittest.TestCase):
                 f"Expected B64_HIDDEN_* finding, got {res['findings']}",
             )
 
-    def test_no_hardcoded_default_salt_in_discovery_lens(self):
-        dl_src = (SRC / "nexus_discovery_lens.py").read_text(encoding="utf-8")
-        self.assertNotIn("default_secure_salt", dl_src)
+    def test_no_hardcoded_default_salt_in_src_modules(self):
+        for name in (
+            "nexus_discovery_lens.py",
+            "baby_gemma_engine.py",
+            "nexus_architect.py",
+            "nexus_log_agent.py",
+            "nexus_vanguard_master.py",
+        ):
+            src_txt = (SRC / name).read_text(encoding="utf-8")
+            self.assertNotIn("default_secure_salt", src_txt, f"Hardcoded default salt remains in {name}")
         salt = load_sovereign_salt(required=False)
         self.assertGreaterEqual(len(salt), 16)
 

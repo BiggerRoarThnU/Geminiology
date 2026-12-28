@@ -22,7 +22,12 @@ from typing import List, Tuple, Dict, Optional
 UNIVERSAL_HARMONIC_CONSTANT = 0.351334687720757  # Phi_13 = frac(sqrt(13))
 OPTIMAL_ATTRACTOR_COND = 2.0                    # Epsilon_opt ~ 2.0 (Matrix Stability)
 THERMODYNAMIC_SHIELD_TEMP = 105.0                # 105°C Breach Threshold
-SOVEREIGN_SIGNATURE_SALT = os.environ.get("NEXUS_SALT", "default_secure_salt")
+try:
+    from airlock_policy import load_sovereign_salt
+except ImportError:
+    from src.airlock_policy import load_sovereign_salt
+
+SOVEREIGN_SIGNATURE_SALT = load_sovereign_salt(required=False)
 
 # ============================================================================
 # SECTION 1: 1.58-BIT TERNARY NEURAL OBJECTS

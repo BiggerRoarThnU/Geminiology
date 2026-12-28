@@ -24,7 +24,12 @@ from typing import List, Dict, Any, Tuple, Generator, Optional
 UNIVERSAL_HARMONIC_CONSTANT = 0.351334687720757  # Phi_13 = frac(sqrt(13))
 OPTIMAL_ATTRACTOR_COND = 2.0                     # Epsilon_opt ~ 2.0 (Matrix Stability)
 THERMODYNAMIC_SHIELD_TEMP = 105.0                # 105°C Breach Threshold
-SOVEREIGN_SIGNATURE_SALT = os.environ.get("NEXUS_SALT", "default_secure_salt")
+try:
+    from airlock_policy import load_sovereign_salt
+except ImportError:
+    from src.airlock_policy import load_sovereign_salt
+
+SOVEREIGN_SIGNATURE_SALT = load_sovereign_salt(required=False)
 
 class ArchitectAgent:
     def __init__(self, workspace_dir: str = "~/SovereignNexus"):

@@ -2,7 +2,8 @@
 
 ## 1. Execution Latency
 - **Ternary Micro-Network (`tests/benchmark_baby_gemma.py`, 3-4-1 `baby_gemma_engine.py`, NOT an LLM — Measured 2026-12-26):** 10,000 queries in `0.0300 s`, **333,523.25 QPS** (`2.998 µs` avg / query), `68.00 KB` instantiation delta, `0.00 KB` running RAM delta, Stage 10 hot-swap `2,659 ns` (`2.659 µs`).
-- **Code Warrior v3 5-Gate Airlock (`tests/benchmark_airlock.py`):** 1.04–1.17 ms avg / payload (< 5.0 ms SLA; 100.0% detection accuracy across 4 benchmark fixtures).
+- **Code Warrior v3 5-Gate Airlock (`tests/benchmark_airlock.py`):** 1.04–1.76 ms avg / payload (< 5.0 ms SLA; 100.0% detection accuracy across 4 benchmark fixtures).
+  - Measured 2026-12-27 (with `zlib` slop + Base64 decode/AST pass): **1.7636 ms avg**, `46.981 ms` total suite time, `37.2012 ms` synchronous WAL commit (`clean.py`: `2.5542 ms`, `slop.txt`: `1.5499 ms`, `ast_evasion.py`: `1.6866 ms`, `ssti_injection.py`: `1.2636 ms`).
   - Measured 2026-12-26: **1.0355 ms avg**, `40.074 ms` total suite time, `33.9326 ms` synchronous WAL commit (`clean.py`: `1.2263 ms`, `slop.txt`: `0.9480 ms`, `ast_evasion.py`: `1.0168 ms`, `ssti_injection.py`: `0.9507 ms`).
   - Measured 2026-12-20: `1.1736 ms` avg, `55.585 ms` total suite time, `47.74 ms` synchronous WAL commit.
 - **Single-File CLI Airlock Scan (`src/code_warrior_v3.py`, Measured 2026-12-26):**
@@ -18,8 +19,8 @@
 - **Holographic Projection:** < 10 ms (design target).
 - **Ledger Verification:** < 5 ms (700-block strict replay measured `1.653–1.936 ms`).
 
-## 2. Verification Test Gates (Measured 2026-12-26)
-- `python3 -m unittest -v tests/test_code_warrior_v3.py tests/test_nexus_hash_audit.py`: **20/20 passed in 0.580 s** (`0.793 s` inside `src/nexus_layered_boot.py`; 9 airlock/AST tests including `re.compile` regression guard + 11 rotating hash-chain/HMAC/witness/dry-run tests).
+## 2. Verification Test Gates (Measured 2026-12-27)
+- `python3 -m unittest -v tests/test_code_warrior_v3.py tests/test_nexus_hash_audit.py tests/test_day1_tower_security.py`: **25/25 passed in 0.713 s** (`0.770 s` inside `src/nexus_layered_boot.py`; 9 airlock/AST tests including `re.compile` guard + 11 rotating hash-chain/HMAC/witness/dry-run tests + 5 Day-1 Tower security regression tests).
 - `python3 src/nexus_pipeline_audit.py --log-dir /tmp/nexus_audit_demo --checkpoint /tmp/nexus_audit_demo/checkpoint.json --dry-run`: **exit 0** (zero disk writes, verified 2026-12-20).
 
 ## 3. Gate Metrics
