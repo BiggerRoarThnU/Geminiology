@@ -46,18 +46,26 @@ def parse_sqlite_version(ver: str) -> tuple[int, ...]:
     return tuple(parts)
 
 
-def get_cpu_thermal_celsius() -> tuple[float, bool]:
-    """Returns (temp_c, is_real_sensor). Negative/zero/EACCES -> 42.5°C fallback."""
-    thermal_path = Path("/sys/class/thermal/thermal_zone0/temp")
-    if thermal_path.exists():
-        try:
-            raw = float(thermal_path.read_text(encoding="utf-8").strip())
-            celsius = raw / 1000.0 if raw > 1000 else raw
-            if celsius > 0:
-                return celsius, True
-        except Exception:
-            pass
-    return 42.5, False
+def get_cpu_thermal_celsius() -> tuple[float, bool, str]:
+    """
+    Returns (temp_c, is_real_sensor, source).
+    Checks /sys/class/thermal/thermal_zone0/temp first, then falls back to
+    /sys/class/hwmon/hwmon*/temp1_input. Negative/zero/EACCES -> 42.5°C nominal.
+    """
+    candidates = [Path("/sys/class/thermal/thermal_zone0/temp")]
+    hwmon_root = Path("/sys/class/hwmon")
+    if hwmon_root.exists():
+        candidates.extend(sorted(hwmon_root.glob("hwmon*/temp1_input")))
+    for path in candidates:
+        if path.exists():
+            try:
+                raw = float(path.read_text(encoding="utf-8").strip())
+                celsius = raw / 1000.0 if raw > 1000 else raw
+                if celsius > 0:
+                    return celsius, True, str(path)
+            except Exception:
+                continue
+    return 42.5, False, "virtualized_fallback"
 
 
 def get_memory_split_kb() -> dict[str, int]:
@@ -102,17 +110,17 @@ def run_layer_0(issues: list[str]) -> bool:
     else:
         record(issues, "LAYER 0", f"SQLite {sqlite3.sqlite_version} WAL version OK", "OK")
 
-    temp_c, is_real = get_cpu_thermal_celsius()
+    temp_c, is_real, sensor_src = get_cpu_thermal_celsius()
     if not is_real:
-        print("[THERMAL]: Sensor virtualized/unavailable (<=0 or EACCES). Using 42.5°C nominal fallback.")
+        print("[THERMAL]: Sensor virtualized/unavailable (thermal_zone0 + hwmon checked). Using 42.5°C nominal fallback.")
         record(issues, "LAYER 0", "Thermal nominal fallback (42.5°C)", "OK")
     elif temp_c >= 105.0:
-        record(issues, "LAYER 0", f"CPU temperature {temp_c:.1f}°C >= 105.0°C Landauer HALT", "FAIL")
+        record(issues, "LAYER 0", f"CPU temperature {temp_c:.1f}°C >= 105.0°C Landauer HALT ({sensor_src})", "FAIL")
         return False
     elif temp_c >= 75.0:
-        record(issues, "LAYER 0", f"CPU temperature {temp_c:.1f}°C >= 75.0°C throttle threshold", "WARN")
+        record(issues, "LAYER 0", f"CPU temperature {temp_c:.1f}°C >= 75.0°C throttle threshold ({sensor_src})", "WARN")
     else:
-        record(issues, "LAYER 0", f"CPU temperature nominal ({temp_c:.1f}°C < 75.0°C)", "OK")
+        record(issues, "LAYER 0", f"CPU temperature nominal ({temp_c:.1f}°C < 75.0°C via {sensor_src})", "OK")
 
     mem = get_memory_split_kb()
     record(
@@ -207,8 +215,40 @@ def benchmark_ollama_greedy(model: str, timeout_s: float = 60.0) -> dict:
     }
 
 
+def check_day1_remediations(issues: list[str]) -> None:
+    policy_path = WORKSPACE_DIR / "config" / "airlock_policy.json"
+    if policy_path.exists():
+        record(issues, "LAYER 1", "Shared config/airlock_policy.json PRESENT", "OK")
+    else:
+        record(issues, "LAYER 1", "config/airlock_policy.json MISSING", "MISSING")
+
+    mm_path = WORKSPACE_DIR / "src" / "nexus_memory_manager.py"
+    if mm_path.exists():
+        mm_txt = mm_path.read_text(encoding="utf-8", errors="ignore")
+        if 'if "1=1=1" in raw_data:' in mm_txt:
+            record(issues, "LAYER 1", "nexus_memory_manager.py still has hardcoded 1=1=1 bypass", "FAIL")
+        else:
+            record(issues, "LAYER 1", "nexus_memory_manager.py hardcoded 1=1=1 bypass REMOVED", "OK")
+
+    dl_path = WORKSPACE_DIR / "src" / "nexus_discovery_lens.py"
+    if dl_path.exists():
+        dl_txt = dl_path.read_text(encoding="utf-8", errors="ignore")
+        if "default_secure_salt" in dl_txt:
+            record(issues, "LAYER 1", "nexus_discovery_lens.py still contains hardcoded default salt", "FAIL")
+        else:
+            record(issues, "LAYER 1", "nexus_discovery_lens.py hardcoded salt REMOVED", "OK")
+
+    # Report optional upgraded scanner/sandbox binaries honestly (do not fail if not yet installed)
+    import shutil
+    opt_tools = {t: bool(shutil.which(t)) for t in ("ruff", "gitleaks", "yr", "bwrap", "sqlite3")}
+    present = [k for k, v in opt_tools.items() if v]
+    absent = [k for k, v in opt_tools.items() if not v]
+    print(f"[LAYER 1] Toolchain inventory -> installed={present} | optional_missing={absent}")
+
+
 def run_layer_1(issues: list[str], bench_ollama_model: str | None = None) -> bool:
     print("\n=== [LAYER 1: OFFLINE DETERMINISTIC ENGINE] ===")
+    check_day1_remediations(issues)
 
     test_cmd = [
         sys.executable,
@@ -216,6 +256,7 @@ def run_layer_1(issues: list[str], bench_ollama_model: str | None = None) -> boo
         "unittest",
         "tests/test_code_warrior_v3.py",
         "tests/test_nexus_hash_audit.py",
+        "tests/test_day1_tower_security.py",
     ]
     res = subprocess.run(test_cmd, cwd=WORKSPACE_DIR, capture_output=True, text=True)
     if res.returncode == 0:

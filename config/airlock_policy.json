@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "axiom": "1=1=1",
+  "updated_at": "2026-12-27",
+  "entropy": {
+    "min_bits_per_char": 2.5,
+    "max_bits_per_char": 5.2,
+    "description": "Shared Lens 09 / Code Warrior v3 / DiscoveryLens / MemoryManager Shannon entropy band."
+  },
+  "compression_slop_check": {
+    "enabled": true,
+    "min_length_chars": 120,
+    "min_zlib_ratio": 0.35,
+    "description": "Catches repetitive low-information slop (e.g., H=3.26) that evades the 2.5 entropy floor."
+  },
+  "base64_payload_inspection": {
+    "enabled": true,
+    "min_token_length": 24,
+    "max_decoded_bytes": 16384,
+    "description": "Safely decodes Base64-like segments and scans decoded text for hostile/AST sinks."
+  },
+  "allow_axiom_string_override": false,
+  "sqlite": {
+    "journal_mode": "WAL",
+    "synchronous": "NORMAL",
+    "busy_timeout_ms": 5000,
+    "min_patched_version": "3.51.3",
+    "safe_backports": ["3.44.6", "3.50.7"]
+  },
+  "thermal": {
+    "throttle_c": 75.0,
+    "batch_one_c": 85.0,
+    "hard_stop_c": 105.0,
+    "virtualized_fallback_c": 42.5,
+    "poll_interval_seconds": 3.0
+  }
+}

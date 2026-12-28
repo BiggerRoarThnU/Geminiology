@@ -25,11 +25,18 @@ import hashlib
 import hmac
 from typing import List, Dict, Any, Tuple, Optional
 
+try:
+    from airlock_policy import load_airlock_policy, load_sovereign_salt, is_repetitive_slop
+except ImportError:
+    from src.airlock_policy import load_airlock_policy, load_sovereign_salt, is_repetitive_slop
+
 # --- CORE PHYSICAL AND MATHEMATICAL CONSTANTS ---
 UNIVERSAL_HARMONIC_CONSTANT = 0.351334687720757  # Phi_13 = frac(sqrt(13))
 OPTIMAL_ATTRACTOR_COND = 2.0                    # Epsilon_opt ~ 2.0 (Matrix Stability)
 THERMODYNAMIC_SHIELD_TEMP = 105.0                # 105°C Breach Threshold
-SOVEREIGN_SIGNATURE_SALT = os.environ.get("NEXUS_SALT", "default_secure_salt")
+AIRLOCK_POLICY = load_airlock_policy()
+ENTROPY_MIN = float(AIRLOCK_POLICY.get("entropy", {}).get("min_bits_per_char", 2.5))
+ENTROPY_MAX = float(AIRLOCK_POLICY.get("entropy", {}).get("max_bits_per_char", 5.2))
 
 class DiscoveryLens:
     def __init__(self, workspace_dir: str = "~/SovereignNexus"):
@@ -90,9 +97,9 @@ class DiscoveryLens:
             return ""
 
     def sign_payload(self, payload: str) -> str:
-        """Signs state payloads utilizing our HMAC-SHA256 signature salt."""
-        key = SOVEREIGN_SIGNATURE_SALT.encode()
-        msg = payload.encode()
+        """Signs state payloads via env/vault key (no hardcoded plaintext salt)."""
+        key = load_sovereign_salt(required=False).encode("utf-8")
+        msg = payload.encode("utf-8")
         return hmac.new(key, msg, hashlib.sha256).hexdigest()
 
     # =========================================================================
@@ -197,12 +204,12 @@ class DiscoveryLens:
             c = conn.cursor()
             
             for file_info in discovered_files:
-                # 1. Shannon Entropy slop threshold (Lens 09):
-                # We flag and quarantine low-entropy text assets as synthetic slop
+                # 1. Unified Shannon Entropy & zlib slop threshold (config/airlock_policy.json):
                 slop_warning = False
-                if file_info["entropy"] < 3.5 and file_info["veracity_state"] != "BINARY_DATA" and not file_info["mmap_paging_active"]:
-                    slop_warning = True
-                    file_info["veracity_state"] = f"SLOP_QUARANTINED_LENS_09"
+                if file_info["veracity_state"] != "BINARY_DATA" and not file_info["mmap_paging_active"]:
+                    if file_info["entropy"] < ENTROPY_MIN or file_info["entropy"] > ENTROPY_MAX:
+                        slop_warning = True
+                        file_info["veracity_state"] = "SLOP_QUARANTINED_LENS_09"
 
                 log_text = (
                     f"Agent 08 detected file: {file_info['file_name']} "
@@ -238,7 +245,7 @@ class DiscoveryLens:
                 c.execute('''
                     INSERT INTO routed_master_ledger (timestamp, node_id, node_name, log_content, log_hash, signature)
                     VALUES (?, ?, ?, ?, ?, ?)
-                ''', (timestamp, 8, "Discovery & Active Ingress", log_content, log_hash, signature))
+                ''', (timestamp, 8, "Discovery & Active Ingress", log_text, payload_hash, signature))
                 
                 processed_count += 1
                 

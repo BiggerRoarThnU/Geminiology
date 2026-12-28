@@ -20,8 +20,17 @@ import re
 import sqlite3
 from collections import Counter
 
-ENTROPY_MIN = 2.5
-ENTROPY_MAX = 5.2
+try:
+    from airlock_policy import load_airlock_policy, is_repetitive_slop
+except ImportError:
+    from src.airlock_policy import load_airlock_policy, is_repetitive_slop
+
+AIRLOCK_POLICY = load_airlock_policy()
+ENTROPY_MIN = float(AIRLOCK_POLICY.get("entropy", {}).get("min_bits_per_char", 2.5))
+ENTROPY_MAX = float(AIRLOCK_POLICY.get("entropy", {}).get("max_bits_per_char", 5.2))
+B64_MIN_LEN = int(AIRLOCK_POLICY.get("base64_payload_inspection", {}).get("min_token_length", 24))
+B64_MAX_BYTES = int(AIRLOCK_POLICY.get("base64_payload_inspection", {}).get("max_decoded_bytes", 16384))
+B64_CANDIDATE_RE = re.compile(rf"[A-Za-z0-9+/]{{{B64_MIN_LEN},}}={{0,2}}")
 DEFAULT_DB_PATH = os.environ.get(
     "SOVEREIGN_DB_PATH",
     os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "nexus_ledger.db"))
@@ -141,10 +150,11 @@ def egress_scrub(text: str) -> str:
 
 def init_threat_intel_tables(db_path: str = DEFAULT_DB_PATH) -> None:
     """Initializes SQLite Write-Ahead Logging schemas for threat intel provenance."""
-    conn = sqlite3.connect(db_path)
+    conn = sqlite3.connect(db_path, timeout=5.0)
     cursor = conn.cursor()
     cursor.execute("PRAGMA journal_mode = WAL;")
     cursor.execute("PRAGMA synchronous = NORMAL;")
+    cursor.execute("PRAGMA busy_timeout = 5000;")
     
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS cyber_threat_intel_kev (
@@ -208,6 +218,7 @@ def couple_with_agent_11(db_path: str, file_hash: str, filename: str, findings: 
         cursor = conn.cursor()
         cursor.execute("PRAGMA journal_mode = WAL;")
         cursor.execute("PRAGMA synchronous = NORMAL;")
+        cursor.execute("PRAGMA busy_timeout = 5000;")
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS cyber_threat_log (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -259,17 +270,50 @@ def scan_payload(file_path: str, db_path: str | None = None) -> dict:
         findings.append(f"HIGH_ENTROPY_OBFUSCATION:{entropy:.2f}")
     elif entropy < ENTROPY_MIN:
         findings.append(f"LOW_ENTROPY_SLOP:{entropy:.2f}")
+    else:
+        slop_detected, zlib_ratio = is_repetitive_slop(content, AIRLOCK_POLICY)
+        if slop_detected:
+            findings.append(f"REPETITIVE_SLOP_ZLIB:{zlib_ratio:.2f}")
 
     for sig_name, pattern in HOSTILE_PATTERNS.items():
         if pattern.search(content):
             findings.append(sig_name)
+
+    # Base64 segment decode & hostile/AST check for non-Python text payloads too
+    # (catches obfuscated payloads whose entropy sits inside [2.5, 5.2], e.g. H=5.04)
+    if AIRLOCK_POLICY.get("base64_payload_inspection", {}).get("enabled", True):
+        for match in B64_CANDIDATE_RE.finditer(content):
+            token = match.group(0)
+            if len(token) % 4 != 0 or len(token) > B64_MAX_BYTES * 2:
+                continue
+            try:
+                decoded_bytes = base64.b64decode(token, validate=True)
+            except Exception:
+                continue
+            if not decoded_bytes or len(decoded_bytes) > B64_MAX_BYTES:
+                continue
+            decoded_text = decoded_bytes.decode("utf-8", errors="ignore")
+            if not decoded_text:
+                continue
+            for sig_name, pattern in HOSTILE_PATTERNS.items():
+                if pattern.search(decoded_text):
+                    tag = f"B64_HIDDEN_{sig_name}"
+                    if tag not in findings:
+                        findings.append(tag)
+            if any(kw in decoded_text for kw in ("import ", "eval(", "exec(", "subprocess", "os.system")):
+                for af in inspect_python_ast(decoded_text):
+                    if af != "AST_SYNTAX_ANOMALY":
+                        tag = f"B64_HIDDEN_{af}"
+                        if tag not in findings:
+                            findings.append(tag)
 
     if file_path.endswith(".py"):
         findings.extend(inspect_python_ast(content))
 
     hostile_prefixes = (
         "DYNAMIC_", "JS_", "CHILD_", "HTTP_400", "JINJA2_", "HIDDEN_",
-        "AST_FORBIDDEN", "AST_ATTR", "AST_DUNDER", "AST_DANGEROUS", "AST_BASE64"
+        "AST_FORBIDDEN", "AST_ATTR", "AST_DUNDER", "AST_DANGEROUS", "AST_BASE64",
+        "B64_HIDDEN_"
     )
     is_hostile = any(tag.startswith(hostile_prefixes) for tag in findings)
 

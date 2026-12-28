@@ -10,6 +10,11 @@ import os
 from collections import Counter
 from typing import Dict, Any, Tuple, Optional
 
+try:
+    from airlock_policy import load_airlock_policy, is_repetitive_slop
+except ImportError:
+    from src.airlock_policy import load_airlock_policy, is_repetitive_slop
+
 class NexusMemoryManager:
     """
     Decoupled Context & Memory Manager for SovereignNexus.
@@ -43,9 +48,10 @@ class NexusMemoryManager:
             if db_dir and not os.path.exists(db_dir):
                 os.makedirs(db_dir, exist_ok=True)
                 
-            conn = sqlite3.connect(self.db_path)
+            conn = sqlite3.connect(self.db_path, timeout=5.0)
             c = conn.cursor()
             c.execute("PRAGMA journal_mode = WAL;")
+            c.execute("PRAGMA busy_timeout = 5000;")
             c.execute('''
                 CREATE TABLE IF NOT EXISTS memory_vault (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -83,31 +89,41 @@ class NexusMemoryManager:
     def evaluate_context(self, raw_data: str) -> Tuple[float, float, str]:
         """
         Decouples evaluation from state commitment.
-        Evaluates incoming context for entropy density and operational relevance.
-        Lens 09 Shannon Entropy filtering: 2.5 <= H <= 5.2 bits/char.
-        
+        Evaluates incoming context for entropy density and compressibility using
+        shared config/airlock_policy.json thresholds (2.5 <= H <= 5.2 bits/char).
+
+        NOTE: Hardcoded "1=1=1" relevance override was REMOVED (2026-12-27) to
+        prevent prompt-injection bypasses carrying that string literal.
+
         Returns: (relevance_score, entropy, classification)
         """
         if not raw_data or not raw_data.strip():
             return 0.0, 0.0, "REJECTED_NOISE"
 
+        policy = load_airlock_policy()
+        ent_cfg = policy.get("entropy", {})
+        entropy_min = float(ent_cfg.get("min_bits_per_char", 2.5))
+        entropy_max = float(ent_cfg.get("max_bits_per_char", 5.2))
+
         entropy = self.calculate_shannon_entropy(raw_data)
 
-        # 1=1=1 Axiom Anchor Override
-        if "1=1=1" in raw_data:
-            return 1.0, entropy, "VERIFIED_AXIOM_ANCHOR"
+        # Secondary repetitive-slop check (catches e.g. H=3.26 repeated phrases)
+        slop_detected, _zlib_ratio = is_repetitive_slop(raw_data, policy)
+        if slop_detected:
+            return 0.25, entropy, "REJECTED_REPETITIVE_SLOP"
 
-        # Lens 09 Shannon Entropy Filtering (2.5 <= H <= 5.2 bits/char)
-        if entropy < 2.5:
+        # Lens 09 Shannon Entropy Filtering (shared airlock_policy.json bounds)
+        if entropy < entropy_min:
             # Low Entropy Penalty: repetitive text / synthetic slop / noise
-            score = max(0.1, (entropy / 2.5) * 0.4)
+            score = max(0.1, (entropy / entropy_min) * 0.4)
             classification = "REJECTED_NOISE"
-        elif 2.5 <= entropy <= 5.2:
-            # High Entropy Signal: dense code, math, cryptographic hashes, verified structures
-            score = min(1.0, 0.75 + ((entropy - 2.5) / 2.7) * 0.25)
+        elif entropy_min <= entropy <= entropy_max:
+            # Valid operational band: dense code, math, prose, hashes
+            span = max(0.01, entropy_max - entropy_min)
+            score = min(1.0, 0.75 + ((entropy - entropy_min) / span) * 0.25)
             classification = "ACCEPTED_HIGH_ENTROPY"
         else:
-            # Beyond 5.2: high randomness / compressed noise
+            # Beyond ceiling: high randomness / obfuscated / compressed noise
             score = 0.45
             classification = "REJECTED_NOISE"
 
@@ -157,9 +173,10 @@ class NexusMemoryManager:
         # Write to SQLite Database if accessible
         try:
             if os.path.exists(self.db_path):
-                conn = sqlite3.connect(self.db_path)
+                conn = sqlite3.connect(self.db_path, timeout=5.0)
                 c = conn.cursor()
                 c.execute("PRAGMA journal_mode = WAL;")
+                c.execute("PRAGMA busy_timeout = 5000;")
                 c.execute("""
                     INSERT OR REPLACE INTO memory_vault 
                     (timestamp, state_id, score, entropy, classification, payload_preview, payload_hash)

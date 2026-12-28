@@ -6,6 +6,11 @@ import math
 from collections import Counter
 import sys
 
+try:
+    from airlock_policy import load_airlock_policy
+except ImportError:
+    from src.airlock_policy import load_airlock_policy
+
 class Lens09_ShannonSentinel:
     """
     The Metacognitive Sentinel. 
@@ -14,9 +19,9 @@ class Lens09_ShannonSentinel:
     """
     
     def __init__(self):
-        # The absolute mathematical ceiling for clean human intent.
-        # Anything higher is classified as adversarial noise, obfuscated code, or slop.
-        self.entropy_ceiling = 4.8 
+        # Aligned to shared config/airlock_policy.json (default 5.2 bits/char).
+        policy = load_airlock_policy()
+        self.entropy_ceiling = float(policy.get("entropy", {}).get("max_bits_per_char", 5.2))
 
     def compute_entropy(self, payload: str) -> float:
         """
