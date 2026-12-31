@@ -271,7 +271,7 @@ def scan_payload(file_path: str, db_path: str | None = None) -> dict:
     elif entropy < ENTROPY_MIN:
         findings.append(f"LOW_ENTROPY_SLOP:{entropy:.2f}")
     else:
-        slop_detected, zlib_ratio = is_repetitive_slop(content, AIRLOCK_POLICY)
+        slop_detected, zlib_ratio = is_repetitive_slop(content, AIRLOCK_POLICY, file_path=file_path)
         if slop_detected:
             findings.append(f"REPETITIVE_SLOP_ZLIB:{zlib_ratio:.2f}")
 

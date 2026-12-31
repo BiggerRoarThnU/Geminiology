@@ -11,7 +11,9 @@
     "enabled": true,
     "min_length_chars": 120,
     "min_zlib_ratio": 0.35,
-    "description": "Catches repetitive low-information slop (e.g., H=3.26) that evades the 2.5 entropy floor."
+    "min_zlib_ratio_code": 0.20,
+    "code_extensions": [".py", ".js", ".ts", ".rs", ".c", ".cpp", ".h", ".hpp", ".sh", ".sql", ".json"],
+    "description": "Dual-threshold slop detector: 0.35 for prose/unstructured text payloads and 0.20 for structured source code files (which naturally compress higher due to syntax keywords/docstrings)."
   },
   "base64_payload_inspection": {
     "enabled": true,

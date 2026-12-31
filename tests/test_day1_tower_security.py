@@ -70,6 +70,21 @@ class TestDay1TowerSecurity(unittest.TestCase):
         flagged_code, _ratio_code = is_repetitive_slop(normal_code)
         self.assertFalse(flagged_code)
 
+        # Dual-threshold: real structured .py (ratio ~0.33) passes as code, fails prose threshold
+        qgr_text = (SRC / "queen_graph_runner.py").read_text(encoding="utf-8")
+        flagged_as_prose, ratio_qgr = is_repetitive_slop(qgr_text, file_path="notes.txt")
+        flagged_as_code, _ = is_repetitive_slop(qgr_text, file_path="queen_graph_runner.py")
+        self.assertGreaterEqual(ratio_qgr, 0.20)
+        self.assertLess(ratio_qgr, 0.35)
+        self.assertTrue(flagged_as_prose)
+        self.assertFalse(flagged_as_code)
+
+        # Severe repetitive slop in .py (< 0.20) must STILL be caught
+        extreme_py_slop = "x = 'repeat_value_12345'\n" * 60
+        flagged_extreme, ratio_extreme = is_repetitive_slop(extreme_py_slop, file_path="slop.py")
+        self.assertLess(ratio_extreme, 0.20)
+        self.assertTrue(flagged_extreme)
+
     def test_base64_subprocess_payload_blocked_in_txt(self):
         raw_exploit = "import subprocess; subprocess.Popen(['id'], shell=True)"
         encoded = base64.b64encode(raw_exploit.encode("utf-8")).decode("ascii")
