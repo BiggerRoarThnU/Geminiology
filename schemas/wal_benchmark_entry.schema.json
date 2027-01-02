@@ -1,0 +1,288 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BenchmarkEntry",
+  "type": "object",
+  "required": [
+    "prompt_map_id",
+    "timestamp_utc",
+    "host_label",
+    "storage_class",
+    "mount_status",
+    "python_version",
+    "sqlite_version",
+    "pragmas",
+    "phases",
+    "gate_verdict",
+    "integrity"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "prompt_map_id": {
+      "type": "string",
+      "const": "PM-WAL-BOOT-002"
+    },
+    "timestamp_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "host_label": {
+      "type": "string",
+      "minLength": 1
+    },
+    "storage_class": {
+      "type": "string",
+      "enum": [
+        "nvme",
+        "usb_ssd",
+        "sd",
+        "network_9p",
+        "tmpfs",
+        "unknown"
+      ]
+    },
+    "mount_status": {
+      "type": "string",
+      "enum": [
+        "HOST_MOUNTED",
+        "SANDBOX_ONLY",
+        "UNMOUNTED"
+      ]
+    },
+    "python_version": {
+      "type": "string"
+    },
+    "sqlite_version": {
+      "type": "string"
+    },
+    "pragmas": {
+      "type": "object",
+      "required": [
+        "journal_mode",
+        "synchronous",
+        "wal_autocheckpoint",
+        "busy_timeout",
+        "page_size",
+        "cache_size"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "journal_mode": {
+          "type": "string"
+        },
+        "synchronous": {
+          "type": "string",
+          "enum": [
+            "NORMAL",
+            "FULL",
+            "EXTRA"
+          ]
+        },
+        "wal_autocheckpoint": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "busy_timeout": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "page_size": {
+          "type": "integer",
+          "minimum": 512
+        },
+        "cache_size": {
+          "type": "integer"
+        }
+      }
+    },
+    "phases": {
+      "type": "object",
+      "required": [
+        "single_tx_ms",
+        "concurrent_ms",
+        "checkpoints",
+        "replay"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "single_tx_ms": {
+          "$ref": "#/$defs/Percentiles"
+        },
+        "concurrent_ms": {
+          "$ref": "#/$defs/ConcurrentPercentiles"
+        },
+        "checkpoints": {
+          "type": "object",
+          "required": [
+            "passive",
+            "restart",
+            "truncate"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "passive": {
+              "$ref": "#/$defs/CheckpointResult"
+            },
+            "restart": {
+              "$ref": "#/$defs/CheckpointResult"
+            },
+            "truncate": {
+              "$ref": "#/$defs/CheckpointResult"
+            }
+          }
+        },
+        "replay": {
+          "type": "object",
+          "required": [
+            "verified_rows",
+            "expected_rows",
+            "elapsed_ms"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "verified_rows": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "expected_rows": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "elapsed_ms": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "gate_verdict": {
+      "type": "string",
+      "enum": [
+        "PASS",
+        "DEGRADED",
+        "FAIL"
+      ]
+    },
+    "integrity": {
+      "type": "object",
+      "required": [
+        "seal_ref",
+        "sha256_match"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "seal_ref": {
+          "type": "string"
+        },
+        "sha256_match": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "Percentiles": {
+      "type": "object",
+      "required": [
+        "warmup_excluded",
+        "samples",
+        "p50",
+        "p95",
+        "p99"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "warmup_excluded": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "samples": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "p50": {
+          "type": "number",
+          "minimum": 0
+        },
+        "p95": {
+          "type": "number",
+          "minimum": 0
+        },
+        "p99": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "ConcurrentPercentiles": {
+      "type": "object",
+      "required": [
+        "workers",
+        "warmup_excluded",
+        "samples",
+        "p50",
+        "p95",
+        "p99"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workers": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "warmup_excluded": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "samples": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "p50": {
+          "type": "number",
+          "minimum": 0
+        },
+        "p95": {
+          "type": "number",
+          "minimum": 0
+        },
+        "p99": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "CheckpointResult": {
+      "type": "object",
+      "required": [
+        "busy",
+        "log",
+        "checkpointed",
+        "elapsed_ms",
+        "sentinel_flagged"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "busy": {
+          "type": "integer"
+        },
+        "log": {
+          "type": "integer"
+        },
+        "checkpointed": {
+          "type": "integer"
+        },
+        "elapsed_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "sentinel_flagged": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

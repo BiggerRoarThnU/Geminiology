@@ -28,6 +28,7 @@ Welcome to the open-access **Geminiology Prompt Map Library** (`v1.0.0`). Each p
 
 ### 💻 01. Substrate & Memory Systems
 - [`PM-GEM-SUB-001`](01_substrate_and_memory/PM-GEM-SUB-001.md) — **8GB Edge Memory Reality Boundary, Quantization & Thermal Governance** (POSIX `mmap()`, flat `RssAnon`, weight vs. KV cache ablation, `75°C` soft throttle / `105°C` roadmap limit)
+- [`PM-WAL-BOOT-002`](01_substrate_and_memory/PM-WAL-BOOT-002.md) — **SQLite WAL Knob-Pinning, Sentinel Gates & Live Capture** (pinned PRAGMA readback, `0|-1|-1` sentinel rejection, separated `PASSIVE`/`RESTART`/`TRUNCATE` timers, JSON Schema & `BENCHMARKS.md` formatter)
 - *(Planned)* `PM-GEM-SUB-002` — 1.58-Bit Ternary Quantization (`TQ1_0`, base-3 packing $3^5 = 243 \le 256$)
 - *(Planned)* `PM-GEM-SUB-003` — Landauer Metabolic Governor & Hardware Thermal Budgeting
 

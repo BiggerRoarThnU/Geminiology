@@ -22,11 +22,14 @@ Fixes applied from xogood.txt Pre-Flight Audit (2026-12-26):
 import argparse
 import concurrent.futures
 import hashlib
+import json
 import sqlite3
 import statistics
+import sys
 import tempfile
 import threading
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 GENESIS_ROOT = "0" * 64
@@ -53,13 +56,20 @@ def check_sqlite_wal_version_advisory(ver: str) -> str | None:
     return None
 
 
-def init_wal_db(db_file: Path, sync_mode: str = "NORMAL") -> sqlite3.Connection:
-    conn = sqlite3.connect(db_file, timeout=5.0)
+def init_wal_db(
+    db_file: Path,
+    sync_mode: str = "NORMAL",
+    autocheckpoint: int = 1000,
+    busy_timeout_ms: int = 5000,
+    cache_size: int = -64000,
+) -> sqlite3.Connection:
+    conn = sqlite3.connect(db_file, timeout=busy_timeout_ms / 1000.0)
     cur = conn.cursor()
     cur.execute("PRAGMA journal_mode = WAL;")
     cur.execute(f"PRAGMA synchronous = {sync_mode};")
-    cur.execute("PRAGMA busy_timeout = 5000;")
-    cur.execute("PRAGMA cache_size = -64000;")
+    cur.execute(f"PRAGMA wal_autocheckpoint = {int(autocheckpoint)};")
+    cur.execute(f"PRAGMA busy_timeout = {int(busy_timeout_ms)};")
+    cur.execute(f"PRAGMA cache_size = {int(cache_size)};")
     cur.execute(
         """
         CREATE TABLE IF NOT EXISTS merkle_ledger (
@@ -74,6 +84,111 @@ def init_wal_db(db_file: Path, sync_mode: str = "NORMAL") -> sqlite3.Connection:
     )
     conn.commit()
     return conn
+
+
+def get_wal_pragma_snapshot(conn: sqlite3.Connection) -> dict:
+    """Reads back the effective SQLite PRAGMA configuration for reproducible logging."""
+    names = [
+        "journal_mode",
+        "synchronous",
+        "wal_autocheckpoint",
+        "busy_timeout",
+        "page_size",
+        "cache_size",
+    ]
+    return {name: conn.execute(f"PRAGMA {name};").fetchone()[0] for name in names}
+
+
+def check_wal_gate(conn: sqlite3.Connection, mode: str = "PASSIVE") -> dict:
+    """
+    Runs a WAL checkpoint and treats non-WAL mode, busy != 0, negative sentinel
+    counts (e.g. 0|-1|-1 on delete-mode DBs), or checkpointed < log as explicit
+    non-green gates rather than silent passes.
+    """
+    mode_upper = mode.upper()
+    if mode_upper not in {"PASSIVE", "FULL", "RESTART", "TRUNCATE"}:
+        raise ValueError(f"Unsupported WAL checkpoint mode: {mode}")
+
+    snap = get_wal_pragma_snapshot(conn)
+    journal_mode = str(snap["journal_mode"]).lower()
+    t0 = time.perf_counter_ns()
+    busy, log_frames, ckpt_frames = conn.execute(
+        f"PRAGMA wal_checkpoint({mode_upper});"
+    ).fetchone()
+    ckpt_ms = (time.perf_counter_ns() - t0) / 1e6
+
+    sentinel_flagged = (log_frames < 0) or (ckpt_frames < 0)
+    if sentinel_flagged:
+        healthy = False
+        status = "SENTINEL_INVALID"
+    elif journal_mode != "wal":
+        healthy = False
+        status = "NON_WAL"
+    elif busy != 0:
+        healthy = False
+        status = "WAL_BUSY"
+    elif ckpt_frames < log_frames:
+        healthy = False
+        status = "DEGRADED_BACKLOG"
+    else:
+        healthy = True
+        status = "OK"
+
+    return {
+        "healthy": healthy,
+        "status": status,
+        "checkpoint_mode": mode_upper,
+        "checkpoint_ms": ckpt_ms,
+        "busy": busy,
+        "log_frames": log_frames,
+        "checkpointed_frames": ckpt_frames,
+        "sentinel_flagged": sentinel_flagged,
+        "pragmas": snap,
+    }
+
+
+def format_benchmarks_row(entry: dict) -> str:
+    """Formats a PM-WAL-BOOT-002 BenchmarkEntry dict into a BENCHMARKS.md row."""
+    p = entry["pragmas"]
+    ph = entry["phases"]
+    st = ph["single_tx_ms"]
+    cc = ph["concurrent_ms"]
+    ck_p = ph["checkpoints"]["passive"]
+    ck_r = ph["checkpoints"]["restart"]
+    ck_t = ph["checkpoints"]["truncate"]
+    rp = ph["replay"]
+    ig = entry["integrity"]
+
+    date_str = entry["timestamp_utc"][:10]
+    host_store = f"{entry['host_label']} ({entry['storage_class']})"
+    py_sql = f"{entry['python_version']} / {entry['sqlite_version']}"
+    knobs = f"{p['wal_autocheckpoint']} / {p['busy_timeout']}"
+    single = f"{st['p50']:.3f}/{st['p95']:.3f}/{st['p99']:.3f}"
+    ckpt = (
+        f"P:({ck_p['busy']},{ck_p['log']},{ck_p['checkpointed']})@{ck_p['elapsed_ms']:.1f}ms "
+        f"R:({ck_r['busy']},{ck_r['log']},{ck_r['checkpointed']})@{ck_r['elapsed_ms']:.1f}ms "
+        f"T:({ck_t['busy']},{ck_t['log']},{ck_t['checkpointed']})@{ck_t['elapsed_ms']:.1f}ms"
+    )
+    replay = f"{rp['verified_rows']}/{rp['expected_rows']}"
+    seal_notes = ig["seal_ref"][:12]
+    if ig.get("notes"):
+        seal_notes = f"{seal_notes} — {ig['notes']}"
+
+    cells = [
+        date_str,
+        host_store,
+        entry["mount_status"],
+        py_sql,
+        p["synchronous"],
+        knobs,
+        single,
+        f"{cc['p99']:.3f}",
+        ckpt,
+        replay,
+        entry["gate_verdict"],
+        seal_notes,
+    ]
+    return "| " + " | ".join(cells) + " |"
 
 
 def compute_merkle_root(prev_root: str, payload_hash: str) -> str:
@@ -226,30 +341,85 @@ def main():
     )
     parser.add_argument(
         "--synchronous",
-        choices=["NORMAL", "FULL"],
+        choices=["NORMAL", "FULL", "EXTRA"],
         default="NORMAL",
-        help="SQLite durability mode (NORMAL=crash-consistent, FULL=power-loss durable)",
+        help="SQLite durability mode (NORMAL=crash-consistent, FULL=power-loss durable, EXTRA=strictest sync)",
+    )
+    parser.add_argument(
+        "--warmup",
+        type=int,
+        default=25,
+        help="Warm-up single commits excluded from latency stats (default: 25)",
+    )
+    parser.add_argument(
+        "--autocheckpoint",
+        type=int,
+        default=1000,
+        help="PRAGMA wal_autocheckpoint page threshold (default: 1000)",
+    )
+    parser.add_argument(
+        "--host-label",
+        default="crostini-tmp",
+        help="Label for host/target recorded in PM-WAL-BOOT-002 JSONL output",
+    )
+    parser.add_argument(
+        "--storage-class",
+        choices=["nvme", "usb_ssd", "sd", "network_9p", "tmpfs", "unknown"],
+        default="unknown",
+        help="Storage class recorded in PM-WAL-BOOT-002 JSONL output",
+    )
+    parser.add_argument(
+        "--mount-status",
+        choices=["HOST_MOUNTED", "SANDBOX_ONLY", "UNMOUNTED"],
+        default="SANDBOX_ONLY",
+        help="Mount visibility recorded in PM-WAL-BOOT-002 JSONL output",
+    )
+    parser.add_argument(
+        "--seal-ref",
+        default="",
+        help="Optional Merkle seal or commit reference for integrity metadata",
+    )
+    parser.add_argument(
+        "--json-out",
+        default="",
+        help="Optional path to append PM-WAL-BOOT-002 BenchmarkEntry JSONL line",
     )
     args = parser.parse_args()
 
     print("=" * 72)
-    print(" SOVEREIGNNEXUS SQLITE WAL COMMIT & STATE REPLAY BENCHMARK (PATCHED v2)")
+    print(" SOVEREIGNNEXUS SQLITE WAL COMMIT & STATE REPLAY BENCHMARK (PATCHED v2.2)")
     print("=" * 72)
+    print(f" Python Version : {sys.version.split()[0]}")
     print(f" SQLite Version : {sqlite3.sqlite_version}")
     advisory = check_sqlite_wal_version_advisory(sqlite3.sqlite_version)
     if advisory:
         print(f" [WARN] {advisory}")
-    durability_note = (
-        "crash-consistent; recent commits can be lost on sudden power loss"
-        if args.synchronous == "NORMAL"
-        else "power-loss durable (fsync per commit)"
-    )
-    print(f" Sync Mode      : {args.synchronous} ({durability_note})")
+    durability_map = {
+        "NORMAL": "crash-consistent; recent commits can be lost on sudden power loss",
+        "FULL": "power-loss durable (fsync per commit)",
+        "EXTRA": "strictest WAL/header sync barriers",
+    }
+    print(f" Sync Mode      : {args.synchronous} ({durability_map[args.synchronous]})")
 
     with tempfile.TemporaryDirectory(prefix="nexus_wal_bench_") as tmpdir:
         db_file = Path(tmpdir) / "benchmark_wal.db"
-        conn = init_wal_db(db_file, sync_mode=args.synchronous)
-        print("[1] Database Initialized in WAL Mode (busy_timeout=5000ms, cache_size=-64000)")
+        conn = init_wal_db(
+            db_file,
+            sync_mode=args.synchronous,
+            autocheckpoint=args.autocheckpoint,
+        )
+        snap = get_wal_pragma_snapshot(conn)
+        print("[1] Pinned Effective PRAGMA Snapshot:")
+        for k, v in snap.items():
+            print(f"    • {k} = {v}")
+
+        # Separate warm-up commits on a scratch table so merkle_ledger stays strictly 700 blocks
+        if args.warmup > 0:
+            conn.execute("CREATE TABLE IF NOT EXISTS warmup_scratch (id INTEGER PRIMARY KEY, note TEXT);")
+            for w in range(args.warmup):
+                conn.execute("INSERT INTO warmup_scratch (note) VALUES (?);", (f"warmup-{w}",))
+                conn.commit()
+            print(f"    • warmup_excluded = {args.warmup} commits")
 
         single_lats, last_root = benchmark_single_commits(conn, count=100)
         single_sorted = sorted(single_lats)
@@ -257,6 +427,7 @@ def main():
         print(f"    • Mean Latency: {statistics.mean(single_lats):.3f} ms / tx")
         print(f"    • p50 Latency : {statistics.median(single_lats):.3f} ms / tx")
         print(f"    • p95 Latency : {percentile(single_sorted, 0.95):.3f} ms / tx")
+        print(f"    • p99 Latency : {percentile(single_sorted, 0.99):.3f} ms / tx")
 
         batch_total, batch_per_rec, last_root = benchmark_batch_commit(
             conn, count=500, start_idx=101, start_prev_root=last_root
@@ -290,6 +461,108 @@ def main():
         print(f"    • Per-Block Replay   : {replay_us_per_block:.2f} us / block")
         print(f"    • Replay Verification: {valid_cnt}/{total_rows} blocks STRICTLY VERIFIED (0.0% Drift)")
         print(f"    • Final Merkle Tip   : {tip_root[:16]}...")
+
+        passive_gate = check_wal_gate(conn, mode="PASSIVE")
+        restart_gate = check_wal_gate(conn, mode="RESTART")
+        truncate_gate = check_wal_gate(conn, mode="TRUNCATE")
+        print("\n[6] Decoupled WAL Checkpoint Gates (PM-WAL-BOOT-002 Phase C):")
+        for gate in (passive_gate, restart_gate, truncate_gate):
+            print(
+                f"    • {gate['checkpoint_mode']:<8}: status={gate['status']} "
+                f"sentinel={gate['sentinel_flagged']} "
+                f"tuple=({gate['busy']}, {gate['log_frames']}, {gate['checkpointed_frames']}) "
+                f"time={gate['checkpoint_ms']:.3f} ms"
+            )
+
+        any_sentinel = any(g["sentinel_flagged"] for g in (passive_gate, restart_gate, truncate_gate))
+        all_healthy = all(g["healthy"] for g in (passive_gate, restart_gate, truncate_gate))
+        replay_ok = (valid_cnt == total_rows)
+        if not replay_ok:
+            verdict = "FAIL"
+        elif any_sentinel or not all_healthy:
+            verdict = "DEGRADED"
+        else:
+            verdict = "PASS"
+
+        sync_map = {0: "OFF", 1: "NORMAL", 2: "FULL", 3: "EXTRA"}
+        entry = {
+            "prompt_map_id": "PM-WAL-BOOT-002",
+            "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "host_label": args.host_label,
+            "storage_class": args.storage_class,
+            "mount_status": args.mount_status,
+            "python_version": sys.version.split()[0],
+            "sqlite_version": sqlite3.sqlite_version,
+            "pragmas": {
+                "journal_mode": str(snap["journal_mode"]).lower(),
+                "synchronous": sync_map.get(snap["synchronous"], str(snap["synchronous"])),
+                "wal_autocheckpoint": int(snap["wal_autocheckpoint"]),
+                "busy_timeout": int(snap["busy_timeout"]),
+                "page_size": int(snap["page_size"]),
+                "cache_size": int(snap["cache_size"]),
+            },
+            "phases": {
+                "single_tx_ms": {
+                    "warmup_excluded": int(args.warmup),
+                    "samples": len(single_sorted),
+                    "p50": round(statistics.median(single_sorted), 3),
+                    "p95": round(percentile(single_sorted, 0.95), 3),
+                    "p99": round(percentile(single_sorted, 0.99), 3),
+                },
+                "concurrent_ms": {
+                    "workers": 4,
+                    "warmup_excluded": 0,
+                    "samples": len(conc_sorted),
+                    "p50": round(statistics.median(conc_sorted), 3),
+                    "p95": round(percentile(conc_sorted, 0.95), 3),
+                    "p99": round(percentile(conc_sorted, 0.99), 3),
+                },
+                "checkpoints": {
+                    "passive": {
+                        "busy": int(passive_gate["busy"]),
+                        "log": int(passive_gate["log_frames"]),
+                        "checkpointed": int(passive_gate["checkpointed_frames"]),
+                        "elapsed_ms": round(passive_gate["checkpoint_ms"], 3),
+                        "sentinel_flagged": bool(passive_gate["sentinel_flagged"]),
+                    },
+                    "restart": {
+                        "busy": int(restart_gate["busy"]),
+                        "log": int(restart_gate["log_frames"]),
+                        "checkpointed": int(restart_gate["checkpointed_frames"]),
+                        "elapsed_ms": round(restart_gate["checkpoint_ms"], 3),
+                        "sentinel_flagged": bool(restart_gate["sentinel_flagged"]),
+                    },
+                    "truncate": {
+                        "busy": int(truncate_gate["busy"]),
+                        "log": int(truncate_gate["log_frames"]),
+                        "checkpointed": int(truncate_gate["checkpointed_frames"]),
+                        "elapsed_ms": round(truncate_gate["checkpoint_ms"], 3),
+                        "sentinel_flagged": bool(truncate_gate["sentinel_flagged"]),
+                    },
+                },
+                "replay": {
+                    "verified_rows": int(valid_cnt),
+                    "expected_rows": int(total_rows),
+                    "elapsed_ms": round(replay_ms, 3),
+                },
+            },
+            "gate_verdict": verdict,
+            "integrity": {
+                "seal_ref": args.seal_ref or tip_root,
+                "sha256_match": bool(replay_ok),
+                "notes": f"batch500={batch_total:.3f}ms tip={tip_root[:12]}",
+            },
+        }
+
+        print("\n[7] PM-WAL-BOOT-002 Rendered BENCHMARKS.md Row:")
+        print("    " + format_benchmarks_row(entry))
+
+        if args.json_out:
+            out_path = Path(args.json_out)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            with out_path.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(entry, sort_keys=False) + "\n")
+            print(f"    • JSONL appended -> {out_path}")
 
         conn.close()
 

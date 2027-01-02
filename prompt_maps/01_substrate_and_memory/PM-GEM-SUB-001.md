@@ -12,6 +12,7 @@
 - **Memory Ceiling:** 8.00 GB physical RAM (`6.27 GiB` Linux allocation window). Track `VmRSS`, `RssAnon`, and `RssFile` separately from `/proc/self/status`.
 - **Quantization Rule:** Decouple **weight quantization** (`FP16`, `Q4_K_M`, `TQ1_0`) from **KV cache quantization** (`FP16`, `Q8_0`/`FP8`, `Q4_0`). Account for block/group scale metadata (~4.5 bpw effective for nominal 4-bit).
 - **Thermal Guard:** Poll `/sys/class/thermal/thermal_zone0/temp` and `hwmon` (`75.0°C` soft throttle, `42.5°C` nominal fallback if virtualized). Firmware/hardware `105.0°C` power cut is a `[ROADMAP CONCEPT]`.
+- **SQLite WAL Knob-Pinning Rule:** Pair every ledger/boot benchmark with its effective PRAGMA snapshot (`journal_mode`, `synchronous` `NORMAL`/`FULL`/`EXTRA`, `wal_autocheckpoint`, `busy_timeout`, `page_size`, `cache_size`), Python/SQLite versions, and warm-up count. Separate commit `p50/p95/p99` from `PASSIVE`/`FULL`/`RESTART`/`TRUNCATE` checkpoints, and gate on `(busy, log, checkpointed)` (`busy != 0` or `checkpointed < log` → `WAL_BUSY` / `DEGRADED_BACKLOG`, never silent pass).
 
 ---
 

@@ -40,6 +40,8 @@ wheels/
 *.sqlite3
 *.ndjson
 benchmark_wal.db*
+artifacts/wal_runs.jsonl
+nexus_ledger_snapshot.db
 
 # Raw Archives & Encrypted Packages
 *.tar
